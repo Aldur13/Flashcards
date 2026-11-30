@@ -1,10 +1,10 @@
-/* Flashcards v4.9 – writing mode and host-authoritative writing competitions.
+/* Plugga v5.0 – writing mode and host-authoritative writing competitions.
    Reuses the existing Tävla PeerJS/Supabase transport. The host is authoritative
    for drafts, submissions, deadlines and final scores. */
 (function () {
   'use strict';
 
-  const VERSION = '4.9';
+  const VERSION = '5.0';
   const SOLO_DRAFT = 'flashcards-v49-writing-draft';
   const HISTORY_KEY = 'flashcards-v49-writing-history';
   const MAX_ESSAY_CHARS = 50000;
