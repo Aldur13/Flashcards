@@ -45,3 +45,4 @@ jobs:
           node --check flashcards-v47-prognos.js
           node --check flashcards-v47-cutoffs.js
           node --check flashcards-v48-stability.js
+          node --check flashcards-v49-writing.js

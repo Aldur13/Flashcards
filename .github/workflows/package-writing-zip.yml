@@ -1,0 +1,26 @@
+name: Package Flashcards ZIP
+
+on:
+  push:
+    branches:
+      - feature/writing-competition-live
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create complete source ZIP
+        run: |
+          zip -r Flashcards-v4.9.zip . -x ".git/*"
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flashcards-v4.9
+          path: Flashcards-v4.9.zip
+          if-no-files-found: error
+          retention-days: 30

@@ -1,6 +1,17 @@
-# Flashcards – läxförhör, lärande och tävling
+# Flashcards – läxförhör, lärande, tävling och skrivande
 
 **Ny här?** Du behöver en AI-nyckel för att få svaren rättade. Så här skaffar du en gratis Groq-nyckel: [GROQ-NYCKEL.md](GROQ-NYCKEL.md).
+
+## Version 4.9 – skrivläge och skrivtävlingar
+
+- **Skrivläge.** Skapa en egen skrivuppgift med ämne, språk, instruktioner samt minsta och högsta antal ord. Texteditorn räknar ord live och sparar utkast automatiskt på den här enheten.
+- **AI-bedömning av texter.** Tre separata granskare (lärare, kritisk granskare och språkexpert) ger oberoende återkoppling. En slutdomare granskar originaltexten och granskarnas bedömningar. Om slutdomaren inte svarar visas en tydligt markerad preliminär bedömning från en tillgänglig granskare.
+- **Skrivhistorik.** Inlämnade texter och återkoppling sparas lokalt i webbläsaren.
+- **Skrivtävling i Tävla.** Värden kan skapa en gemensam uppgift med ordgränser, språk, instruktioner, tidsgräns, deltagargräns, blind AI-bedömning och inställning för åskådarnas insyn.
+- **Inlämningsrutor.** Deltagarnas rutor är grå tills de lämnat in och blir gröna när värden har tagit emot inlämningen. Inlämnad text låses.
+- **Följ de andras skrivande.** När du har lämnat in kan du se de andra deltagarnas utkast och hur de uppdateras live. Deltagare som inte lämnat in får inte se andras texter.
+- **Åskådare.** Åskådare är skrivskyddade. Värden måste tillåta åskådare i den befintliga lobbyn och dessutom aktivera att skrivtävlingens texter får visas.
+- **Begränsningar.** Värdens webbläsare är fortfarande matchens auktoritet och måste vara öppen medan tävlingen och AI-bedömningen körs. Skrivhistoriken sparas lokalt; den här versionen har inte molnsynkad skrivhistorik eller kollaborativ lagredigering av långa texter.
 
 ## Version 4.8 – tydligare koder, eget värdnamn och fusksäkrare tävling
 
