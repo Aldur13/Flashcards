@@ -33,7 +33,15 @@
     });
     const sum = Object.values(rubric).reduce((a,b) => a+b, 0);
     if (!sum) Object.assign(rubric, DEFAULT_RUBRIC);
-    else if (sum !== 100) Object.keys(rubric).forEach(k => { rubric[k] = Math.round(rubric[k] * 100 / sum); });
+    else {
+      const keys=Object.keys(rubric);
+      const scaled=keys.map((key,index)=>({key,index,exact:rubric[key]*100/sum}));
+      let allocated=0;
+      scaled.forEach(item=>{rubric[item.key]=Math.floor(item.exact);allocated+=rubric[item.key];});
+      // Largest-remainder apportionment prevents rounded weights from totaling 99 or 101.
+      scaled.sort((x,y)=>(y.exact-Math.floor(y.exact))-(x.exact-Math.floor(x.exact)) || x.index-y.index);
+      for(let i=0;i<100-allocated;i++)rubric[scaled[i%scaled.length].key]++;
+    }
     return {
       topic:String(c.topic || 'Skrivuppgift').trim().slice(0,300),
       minWords:min,
