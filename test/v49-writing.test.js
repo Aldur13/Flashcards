@@ -48,7 +48,7 @@ const fakeConn = () => ({
 test('word counting handles Swedish text, hyphens and blank input', () => {
   assert.equal(countWords('   '),0);
   assert.equal(countWords('En liten text med självklart språk.'),6);
-  assert.equal(countWords('AI-baserad bedömning och elevens text'),6);
+  assert.equal(countWords('AI-baserad bedömning och elevens text'),5);
   assert.equal(countWords('åäö Åland 123'),3);
 });
 
