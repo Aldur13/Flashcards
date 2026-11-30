@@ -537,6 +537,10 @@
   }
   function startWritingCompetition() {
     if(!T||T.roll!=='host'||!T.writingCompetition||T.fas!=='lobby')return;
+    Object.keys(T.sp||{}).forEach(id=>{
+      if(id!=='h'&&(!T.sp[id].conn||!T.sp[id].conn.open))delete T.sp[id];
+    });
+    if(typeof tLobbyHost==='function' && participantRows().length<2){tLobbyHost();return;}
     T.fas='skriv';
     T.writingDrafts={}; T.writingSubmitted={}; T.writingResults={}; T.writingEvaluating=false;
     participantRows().forEach(p=>{T.writingDrafts[p.id]={text:'',updatedAt:Date.now()};});
@@ -636,10 +640,13 @@
         if(!T||!T.writingDeadline)return;
         const left=Math.max(0,T.writingDeadline-Date.now());
         const clock=$('v49-comp-clock');if(clock)clock.textContent='Tid kvar: '+formatTime(left);
-        if(left===0&&!T.writingMineSubmitted){
-          const box=$('v49-comp-message');if(box)box.textContent='Tiden har gått. Väntar på värdens inlämningssynk…';
-          const editor=$('v49-comp-editor');if(editor)editor.disabled=true;
-          const button=$('v49-comp-submit');if(button)button.disabled=true;
+        if(left===0){
+          if(T.writingClockTimer){clearInterval(T.writingClockTimer);T.writingClockTimer=null;}
+          if(!T.writingMineSubmitted){
+            const box=$('v49-comp-message');if(box)box.textContent='Tiden har gått. Väntar på värdens inlämningssynk…';
+            const editor=$('v49-comp-editor');if(editor)editor.disabled=true;
+            const button=$('v49-comp-submit');if(button)button.disabled=true;
+          }
         }
       };
       tick();T.writingClockTimer=setInterval(tick,1000);
