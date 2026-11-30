@@ -740,7 +740,8 @@
     T.writingEntries=entries;
     participantRows().forEach(p=>{
       const own=results[p.id]||null;
-      const msg={t:'writing-results',leaderboard:board,ownResult:own,ownEssay:p.id==='h'?T.writingSubmitted[p.id].text:undefined,
+      const msg={t:'writing-results',leaderboard:board,ownResult:own,
+        ownEssay:String(T.writingSubmitted[p.id]&&T.writingSubmitted[p.id].text||''),
         ownTopic:T.writingConfig.topic,wordCount:T.writingSubmitted[p.id].wordCount};
       if(p.id==='h')renderCompetitionResults(msg);
       else sendToParticipant(p.id,msg);
@@ -783,11 +784,15 @@
   }
   function renderSpectatorWriting(message) {
     const rows=message.players||[];
-    let html='<div class="panel"><p class="q">Åskådare · skrivtävling</p><p style="font-size:13px;color:#6A6558">Du kan titta, men inte skriva eller lämna in.</p><div class="v49-statuses">';
+    let html='<div class="panel"><p class="q">Åskådare · skrivtävling</p><p style="font-size:13px;color:#6A6558">Du kan titta, men inte skriva eller lämna in.</p><div id="v49-spectator-status" class="v49-statuses">';
     html+=rows.map(p=>'<div class="v49-status ' + (p.submitted?'done':'') + '"><strong>' + esc(p.name) + '</strong><small>' + (p.submitted?'Inlämnad':'Skriver') + '</small></div>').join('');
     html+='</div><div id="v49-spectator-writing"></div><button type="button" class="act ghost" id="v49-spectator-leave">Lämna visningen</button></div>';
     $('modTavla').innerHTML=html;
     $('v49-spectator-leave').onclick=()=>{if(T&&T.conn&&T.conn.open)try{T.conn.send({t:'spectate-leave'});}catch(_){}tMeny();};
+  }
+  function renderSpectatorStatus(players) {
+    const host=$('v49-spectator-status');if(!host)return;
+    host.innerHTML=(players||[]).map(p=>'<div class="v49-status '+(p.submitted?'done':'')+'"><strong>'+esc(p.name)+'</strong><small>'+(p.submitted?'Inlämnad':'Skriver')+'</small></div>').join('');
   }
   function renderSpectatorRows(peer) {
     const host=$('v49-spectator-writing');if(!host)return;
@@ -846,6 +851,12 @@
       if(T&&T.writingCompetition) {
         if(T.fas==='lobby')return {t:'writing-lobby',config:T.writingConfig,players:statusPayload()};
         if(T.fas==='skriv') {
+          if(conn && conn._spectator) {
+            const peers = T.writingConfig.showSpectatorEssays && T.allowSpectators
+              ? participantRows().map(p=>({id:p.id,name:p.name,submitted:p.submitted,text:String(T.writingSubmitted[p.id] ? T.writingSubmitted[p.id].text : (T.writingDrafts[p.id] && T.writingDrafts[p.id].text) || '')}))
+              : [];
+            return {t:'writing-spectator-start',config:T.writingConfig,deadline:T.writingDeadline||0,players:statusPayload(),showEssays:!!peers.length,peers};
+          }
           const id=conn&&conn._id||'';
           const mine=T.writingSubmitted&&T.writingSubmitted[id];
           return {
@@ -878,7 +889,7 @@
         renderCompetitionStatus(T.writingStatuses);return;
       }
       if(message.t==='writing-start') {
-        T.writingCompetition=true;T.writingConfig=cleanConfig(message.config);
+        T.fas='skriv';T.writingCompetition=true;T.writingConfig=cleanConfig(message.config);
         T.writingDeadline=+message.deadline||0;T.writingStatuses=message.players||[];
         T.writingMineSubmitted=!!message.submitted;
         T.writingPeerCache={};
@@ -929,11 +940,12 @@
         T.fas='writing-results';renderCompetitionResults(message);return;
       }
       if(message.t==='writing-spectator-start') {
-        T.writingCompetition=true;T.writingConfig=cleanConfig(message.config);
-        T.writingSpectator=true;renderSpectatorWriting({players:message.players||[]});return;
+        T.fas='skriv';T.writingCompetition=true;T.writingConfig=cleanConfig(message.config);
+        T.writingSpectator=true;renderSpectatorWriting({players:message.players||[]});
+        (message.peers||[]).forEach(renderSpectatorRows);return;
       }
       if(message.t==='writing-spectator-status') {
-        renderSpectatorWriting({players:message.players||[]});return;
+        renderSpectatorStatus(message.players||[]);return;
       }
       if(message.t==='writing-spectator-live') {
         if(T.writingSpectator)renderSpectatorRows(message.peer);return;
