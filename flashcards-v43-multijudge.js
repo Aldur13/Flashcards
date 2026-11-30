@@ -414,7 +414,7 @@
   };
 
   const versionBadge = $('v41-badge');
-  if (versionBadge) versionBadge.textContent = 'Flashcards v4.3';
+  if (versionBadge) versionBadge.textContent = 'Flashcards v' + (window.FLASHCARDS_VERSION || '4.8');
 
   // The settings panel may be hidden when the script loads, but it already exists.
   injectSettings();

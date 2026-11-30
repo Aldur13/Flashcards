@@ -41,3 +41,7 @@ jobs:
           node --check flashcards-v44-shared.js
           node --check flashcards-v45-distributed-grading.js
           node --check flashcards-account-keys.js
+          node --check flashcards-v46-merit.js
+          node --check flashcards-v47-prognos.js
+          node --check flashcards-v47-cutoffs.js
+          node --check flashcards-v48-stability.js

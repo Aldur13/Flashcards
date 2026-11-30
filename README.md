@@ -1,5 +1,18 @@
 # Flashcards – läxförhör, lärande och tävling
 
+**Ny här?** Du behöver en AI-nyckel för att få svaren rättade. Så här skaffar du en gratis Groq-nyckel: [GROQ-NYCKEL.md](GROQ-NYCKEL.md).
+
+## Version 4.8 – tydligare koder, eget värdnamn och fusksäkrare tävling
+
+- **Offentlig historik per spelare.** Alla kan gå med i en match även om de inte bockat i samma rutor som värden. Är värdens ruta ibockad publiceras matchen anonymt, men svar från spelare som inte godkänt visas som *Inte offentligt* (svarstext och poäng publiceras aldrig för dem). Har värden inte godkänt publiceras inget, men matchen sparas lokalt.
+- **Värden väljer eget namn** när spelet skapas. Två spelare får aldrig exakt samma namn, inte heller med olika stora och små bokstäver.
+- **Tydligare spelkoder.** Koden visas i ett typsnitt med entydiga tecken, och bara tecken som inte går att blanda ihop används (inga I, L, O, 0, 1, B/8, S/5, G/6, Q, U/V, Z/2). Återanslutningsnycklar är nu 16 slumpade tecken från webbläsarens säkra slumpgenerator.
+- **Ingen inklistring i svarsrutan i Tävla.** Klistra in, dra in text och Ctrl+V är avstängt, och stora textklipp som hamnar i rutan på en gång tas bort. Det är en spärr mot att kopiera svar, inte ett vattentätt skydd: den som skriver av ett svar för hand kan ingen kod stoppa.
+- **Enter låser in svaret** i både Plugga och Tävla. Shift+Enter ger ny rad.
+- **Version 4.8 överallt.** Märket nere i hörnet och sidans titel visar v4.8 (äldre filer skrev tidigare över märket med v4.2 och v4.3).
+- **Stabilitet.** Skärmen hålls tänd under en pågående match så att mobiler inte somnar och tappar anslutningen, och värden får en varning om fliken stängs mitt i en match.
+
+
 ## Ämnesmeny med delar och spridd rättning (v4.5)
 
 **Ämnesvalet** under Öva är nu nedfällbart: *Ämne → Område → Delar* (till exempel Biologi → Andningen → del 1 och del 2). Rubrikerna visar "x av y valda", och knappen till höger väljer eller väljer bort allt i gruppen. Områden med fler än 12 kort delas automatiskt i jämna delar om cirka 10 kort. I tävlingsmenyn fäller man ut ett ämne och väljer områden.

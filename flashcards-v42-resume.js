@@ -235,5 +235,5 @@
   });
 
   const badge = byId('v41-badge');
-  if (badge) badge.textContent = 'Flashcards v4.2';
+  if (badge) badge.textContent = 'Flashcards v' + (window.FLASHCARDS_VERSION || '4.8');
 })();

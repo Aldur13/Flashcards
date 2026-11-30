@@ -8,9 +8,9 @@ const app = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const addon = fs.readFileSync(path.join(root, 'flashcards-v41.js'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase', 'v4.1-match-history.sql'), 'utf8');
 
-test('v4.2 compatibility add-on is loaded and exposes its version badge', () => {
+test('v4.1 add-on is loaded and exposes the current version badge', () => {
   assert.match(app, /<script src="flashcards-v41\.js"><\/script>/);
-  assert.match(addon, /const VERSION = '4\.2'/);
+  assert.match(addon, /const VERSION = '4\.8'/);
   assert.match(addon, /badge\.textContent='Flashcards v'\+VERSION/);
 });
 
@@ -35,8 +35,8 @@ test('team edits are host-authoritative and edits clear previous approvals', () 
   assert.match(addon, /team\.members\.every\(pid=>team\.approvals\[pid\]\)/);
 });
 
-test('public history requires consent and an authenticated host', () => {
-  assert.match(addon, /state\.historyConsent===true/);
+test('public history requires host consent, per-player consent and an authenticated host', () => {
+  assert.match(addon, /state\.historyConsent!==true/);
   assert.match(addon, /p\.historyConsent===true/);
   assert.match(addon, /window\.flashcardsGetAccessToken/);
   assert.match(migration, /for insert\s+to authenticated/i);
@@ -70,5 +70,6 @@ test('spectators require host permission and public history consent is optional 
   assert.match(addon, /Tillåt åskådare att se alla utkast live/);
   assert.match(addon, /window\.v41PendingConsent=!!\$v\('v41-player-consent-check'\)\.checked/);
   assert.doesNotMatch(addon, /Du måste godkänna offentlig, anonym matchhistorik för att delta/);
-  assert.match(addon, /if\(!consent\).*Inte publicerad: alla deltagare gav inte samtycke/s);
+  assert.match(addon, /state\.historyConsent!==true.*Inte publicerad: värden har inte godkänt offentlig historik/s);
+  assert.match(addon, /Inte publicerad: ingen deltagare har godkänt/);
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flashcards v4.3 — plugga och tävla</title>
+<title>Flashcards v4.8 — plugga och tävla</title>
 <meta name="description" content="Läxförhör i historia och geografi. Skriv svaren med egna ord, en AI rättar och håller reda på vad du kan.">
 <meta name="theme-color" content="#1B2A5B">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231B2A5B'/%3E%3Cpath d='M16 5 L27 27 H5 Z' fill='%23C08423'/%3E%3Cpath d='M5 27 h22' stroke='%23EFEBDF' stroke-width='2'/%3E%3C/svg%3E">
@@ -121,7 +121,7 @@ th{font-weight:500;font-size:12px;color:#8A836F}
       <span class="streak" id="streak">0 i rad</span>
     </div>
     <p class="q" id="q">Förbereder frågorna…</p>
-    <textarea id="ans" placeholder="Skriv ditt svar här" aria-label="Ditt svar"></textarea>
+    <textarea id="ans" placeholder="Skriv ditt svar här. Enter rättar, Shift+Enter ger ny rad." aria-label="Ditt svar"></textarea>
     <div id="err" class="err" style="display:none"></div>
     <div class="row">
       <button class="act ghost" id="skip">Hoppa över</button>
@@ -1822,10 +1822,14 @@ function tala(t){
     const v=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.toLowerCase().indexOf('de')===0);if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}
 }
 /* ===== Tävla: värden är server och rättar med sin egen nyckel (PeerJS med Supabase Realtime som reserv) ===== */
-const TK='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+/* Spelkoden använder bara tecken som inte går att blanda ihop (inga I/L/O/0/1, B/8, S/5, G/6, Q, U/V, Z/2). */
+const TK='ACDEFHJKMNPRTWXY34679';
+const TK_TOKEN='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let T=null;
 function tNamn(s){return String(s||'').replace(/[\u0000-\u001f<>&"'`]/g,'').trim().slice(0,16);}
-function tKod(){return Array.from({length:5},()=>TK[Math.floor(Math.random()*TK.length)]).join('');}
+function tSlump(n){try{const a=new Uint32Array(n);crypto.getRandomValues(a);return a;}catch(e){return Array.from({length:n},()=>Math.floor(Math.random()*4294967296));}}
+function tKod(){return Array.from(tSlump(5),x=>TK[x%TK.length]).join('');}
+function tToken(){return Array.from(tSlump(16),x=>TK_TOKEN[x%TK_TOKEN.length]).join('');}
 function tPeerOptions(){return {host:'0.peerjs.com',port:443,path:'/',secure:true,debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};}
 function tStang(){try{if(T){['aterTimer','anslutTimeout','connTimer','handshakeTimer','reconnectTimer','rtJoinTimer','rtReconnectTimer','rtHostReconnectTimer'].forEach(k=>{if(T[k])clearTimeout(T[k]);});if(T.timer)clearInterval(T.timer);if(T.rtJoinTimer)clearInterval(T.rtJoinTimer);if(T.rtChannel&&T.rtClient)tSupabaseClient()?.removeChannel(T.rtChannel);if(T.peer)T.peer.destroy();if(T.sp)Object.values(T.sp).forEach(s=>{if(s.bortTimer)clearTimeout(s.bortTimer);});if(T.spectators)Object.values(T.spectators).forEach(s=>{if(s.bortTimer)clearTimeout(s.bortTimer);});}}catch(e){}T=null;}
 let T_SUPABASE_CLIENT=null;
@@ -1920,11 +1924,13 @@ function tMeny(){
   <div class="amne" id="tGa"><span class="an">Gå med i spel<span class="am">Skriv in koden från värden</span></span><span style="font-size:22px">›</span></div>`);
   $('tSkapa').onclick=tInst;$('tGa').onclick=tGaMed;
 }
+function tHostNamnStart(){let n='';try{n=localStorage.getItem('flod-host-namn')||'';}catch(e){}if(!n){const p=profNamn();n=p==='Min profil'?'':p;}return tNamn(n);}
 function tInst(){
   const nyckel=getKey()||harDelad()||getProv()==='custom';
   let h=`<p class="q" style="margin-bottom:6px">Skapa spel</p>
   ${nyckel?'':'<div class="err" style="margin:0 0 10px">Du behöver en AI-nyckel för att vara värd. Öppna Plugga → AI och lägg in en.</div>'}
   <p style="margin:0 0 10px;font-size:13px;color:#6A6558">Det är din nyckel som används för att rätta. Den lämnar aldrig din webbläsare.</p>
+  <label style="font-size:14px" for="tHostNamn">Ditt namn i spelet</label><input id="tHostNamn" class="ginp" maxlength="16" autocomplete="off" placeholder="Ditt namn" value="${esc(tHostNamnStart())}" style="font-size:15px;margin:4px 0 10px">
   <label style="font-size:14px">Tid per runda</label><select id="tTidV" class="ginp" style="font-size:15px;margin:4px 0 10px">${[30,60,90,120,180,300].map(s=>`<option value="${s}"${s===120?' selected':''}>${s>=60?(s/60)+' min':s+' sek'}${s===120?' (standard)':''}</option>`).join('')}</select>
   <label style="font-size:14px">Antal rundor</label><select id="tRund" class="ginp" style="font-size:15px;margin:4px 0 10px">${[1,2,3,5,7,10].map(n=>`<option value="${n}"${n===5?' selected':''}>${n}</option>`).join('')}</select>
   <label style="font-size:14px">Högsta antal spelare</label><select id="tMax" class="ginp" style="font-size:15px;margin:4px 0 10px">${[2,3,4,6,8,12,16,20,24,30].map(n=>`<option value="${n}"${n===8?' selected':''}>${n}</option>`).join('')}</select>
@@ -1936,13 +1942,14 @@ function tInst(){
   tPanel(h);$('tTill').onclick=tMeny;
   $('tGo').onclick=()=>{const kat=[...$('modTavla').querySelectorAll('[data-kat]')].filter(b=>b.checked).map(b=>b.getAttribute('data-kat'));
     if(!kat.length){$('tErr').textContent='Välj minst en kategori.';$('tErr').style.display='block';return;}
-    tSkapa({sek:+$('tTidV').value,rundor:+$('tRund').value,max:+$('tMax').value,kat});};
+    const hn=tNamn($('tHostNamn').value)||'Värd';try{localStorage.setItem('flod-host-namn',hn==='Värd'?'':hn);}catch(e){}
+    tSkapa({sek:+$('tTidV').value,rundor:+$('tRund').value,max:+$('tMax').value,kat,hostNamn:hn});};
 }
 function tSkapa(set,forsok){
   tStang();
   const kod=tKod();let peer=null;
   if(typeof Peer!=='undefined'){try{peer=new Peer('jkflash-'+kod,tPeerOptions());}catch(e){peer=null;}}
-  const state=T={roll:'host',kod,peer,set,sp:{h:{id:'h',namn:(profNamn()==='Min profil'?'Värd':tNamn(profNamn()))||'Värd',conn:null}},n:0,nr:0,fas:'lobby',svar:{},tot:{},fragor:[],q:null,timer:null,skickat:false,signalReady:false,reconnectTimer:null,reconnectAttempts:0,hasOpened:false,rtReady:false};
+  const state=T={roll:'host',kod,peer,set,sp:{h:{id:'h',namn:tNamn(set.hostNamn)||(profNamn()==='Min profil'?'Värd':tNamn(profNamn()))||'Värd',conn:null}},n:0,nr:0,fas:'lobby',svar:{},tot:{},fragor:[],q:null,timer:null,skickat:false,signalReady:false,reconnectTimer:null,reconnectAttempts:0,hasOpened:false,rtReady:false};
   const rtOK=tRealtimeHost(state);
   if(!peer&&!rtOK)return tFel('Varken PeerJS eller Supabase Realtime kunde startas. Kontrollera nätverket.');
   if(!peer){tPanel('<p class="q">Startar reservanslutning…</p><p style="font-size:14px;color:#6A6558">Spelet använder Supabase Realtime eftersom PeerJS inte kunde startas.</p>');return;}
@@ -1989,8 +1996,8 @@ function tHostData(c,m){
   if(m.t==='join'&&!c._id){
     if(T.fas!=='lobby')return avvisa('Spelet har redan startat.');
     if(Object.keys(T.sp).length>=T.set.max)return avvisa('Spelet är fullt.');
-    let n=tNamn(m.namn)||'Spelare';const b=n,tag=Object.values(T.sp).map(s=>s.namn);let i=2;while(tag.indexOf(n)>=0)n=b+' '+(i++);
-    const id='p'+(++T.n),token=tKod()+tKod();c._id=id;
+    let n=tNamn(m.namn)||'Spelare';const b=n,tag=Object.values(T.sp).map(s=>String(s.namn).toLowerCase());let i=2;while(tag.indexOf(n.toLowerCase())>=0)n=b+' '+(i++);
+    const id='p'+(++T.n),token=tToken();c._id=id;
     T.sp[id]={id,namn:n,conn:c,token,historyConsent:m.historyConsent===true};c.send({t:'valkommen',id,namn:n,token});
     tLobbyHost();return;
   }
@@ -2040,7 +2047,7 @@ function tLobbyHost(){
   const sp=tSpelare(),namn=sp.map(s=>s.namn);
   tSand({t:'lobby',namn,kod:T.kod});
   tPanel(`<p style="margin:0;font-size:13px;color:#6A6558">Spelkod</p>
-  <p style="margin:2px 0 6px;font-family:'Fraunces',serif;font-size:46px;letter-spacing:6px">${esc(T.kod)}</p>
+  <p id="tKodVis" style="margin:2px 0 6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono','Courier New',monospace;font-weight:700;font-size:44px;letter-spacing:8px;font-variant-ligatures:none;user-select:all">${esc(T.kod)}</p>
   <p style="margin:0 0 12px;font-size:13px;color:#6A6558;line-height:1.5">Be dina vänner öppna sidan, välja Tävla → Gå med och skriva koden. ${T.set.rundor} rundor, ${T.set.sek} sekunder per runda.</p>
   ${sp.map(s=>`<div class="amne" style="cursor:default"><span class="an">${esc(s.namn)}${s.id==='h'?' <span class="rek">värd</span>':''}</span>${s.id!=='h'?`<button class="act ghost" data-kick="${s.id}" style="padding:5px 12px">Ta bort</button>`:''}</div>`).join('')}
   <div class="row"><button class="act ghost" id="tAvsluta">Avsluta</button><button class="act" id="tStart"${sp.length<2?' disabled':''}>${sp.length<2?'Väntar på fler…':'Starta spelet'}</button></div>`);
@@ -2062,12 +2069,12 @@ function tNasta(){
 function tRundaVy(nr,tot,fraga){
   tPanel(`<div class="meta"><span class="chip">Runda ${nr} / ${tot}</span><span class="chip" id="tTid" style="font-size:15px"></span></div>
   <p class="q">${esc(fraga)}</p>
-  <textarea id="tSvar" maxlength="1200" placeholder="Besvara frågan korrekt. Utfyllnad ger inga extra poäng." style="width:100%;box-sizing:border-box;min-height:150px;padding:12px;border:1px solid #C9C3B2;border-radius:10px;font-size:16px;font-family:inherit"></textarea>
+  <textarea id="tSvar" maxlength="1200" placeholder="Besvara frågan korrekt. Utfyllnad ger inga extra poäng. Enter låser in, Shift+Enter ger ny rad. Det går inte att klistra in text här." autocomplete="off" autocorrect="off" spellcheck="false" style="width:100%;box-sizing:border-box;min-height:150px;padding:12px;border:1px solid #C9C3B2;border-radius:10px;font-size:16px;font-family:inherit"></textarea>
   <div class="row"><button class="act" id="tLas">Lås in svar</button></div>`);
   if(T&&T.roll==='klient'&&T.svarDraft)$('tSvar').value=T.svarDraft;
   $('tSvar').addEventListener('input',e=>{if(T&&T.roll==='klient')T.svarDraft=e.target.value.slice(0,1200);});
   $('tLas').onclick=tSkicka;
-  $('tSvar').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();tSkicka();}});
+  $('tSvar').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();tSkicka();}});
   tTimer();$('tSvar').focus();
 }
 function tTimer(){
@@ -2205,6 +2212,7 @@ function tGaMed(){
   <input id="tNamnIn" class="ginp" maxlength="16" placeholder="Ditt namn" value="${esc(sn)}" autocomplete="off">
   <div id="tErr" class="err" style="display:none"></div><div class="row"><button class="act ghost" id="tTill">Tillbaka</button><button class="act" id="tGo">Gå med</button></div>`);
   $('tTill').onclick=tMeny;
+  $('tKodIn').addEventListener('input',e=>{const el=e.target,v=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v!==el.value)el.value=v;});
   $('tGo').onclick=()=>{const k=$('tKodIn').value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5),n=tNamn($('tNamnIn').value);
     if(k.length!==5||!n){$('tErr').textContent='Skriv hela spelkoden (5 tecken) och ditt namn.';$('tErr').style.display='block';return;}tAnslut(k,n);};
   ['tKodIn','tNamnIn'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tGo').click();}}));
@@ -2335,7 +2343,8 @@ function tKlientData(m){
 $('check').onclick=check;
 $('skip').onclick=()=>{audio();nextCard();};
 $('cat').onclick=visaAmnesval;
-$('ans').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))check();});
+/* Enter rättar svaret, Shift+Enter ger ny rad. Efter rättning gör Enter inget (använd Nästa). */
+$('ans').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;e.preventDefault();if(!$('res').innerHTML.trim())check();});
 load();nextCard();setupSettings();
 profRita();
 setMode(localStorage.getItem('flod-mode')==='sprak'?'sprak':'plugga');
@@ -2343,6 +2352,7 @@ setMode(localStorage.getItem('flod-mode')==='sprak'?'sprak':'plugga');
 if(!harValtAmnen())visaAmnesval();
 laddaPool().then(poolKlar);
 </script>
+<script>window.FLASHCARDS_VERSION='4.8';</script>
 <script src="konto.js?v=20261124-2055"></script>
 <script src="flashcards-v41.js"></script>
 <script src="flashcards-v42-resume.js"></script>
@@ -2354,6 +2364,7 @@ laddaPool().then(poolKlar);
 <script src="flashcards-v47-cutoffs-data.js"></script>
 <script src="flashcards-v47-prognos.js"></script>
 <script src="flashcards-v47-cutoffs.js"></script>
+<script src="flashcards-v48-stability.js"></script>
 
 </body>
 </html>
