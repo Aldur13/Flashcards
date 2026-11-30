@@ -405,7 +405,7 @@
       }
       const hostName=typeof tHostNamnStart==='function'?tHostNamnStart():'Värd';
       const settings={writing:true,writingConfig:config,sek:Math.max(60,config.timeLimit*60),rundor:1,max:config.maxPlayers,kat:[],hostNamn:hostName};
-      originalCreateGame(settings);
+      tSkapa(settings);
     };
   }
   function showCompetitionSetupError(message) {
