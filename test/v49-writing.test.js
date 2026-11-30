@@ -82,13 +82,13 @@ test('review parser requires a bounded numeric score and accepts structured feed
   assert.throws(()=>normalizeReview(JSON.stringify({score:'inte ett tal'})));
 });
 
-test('the app loads Writing mode v4.9 and provides a standalone writing tab', {skip:!JSDOM}, async () => {
+test('the app loads Writing mode v5.0 and provides a standalone writing tab', {skip:!JSDOM}, async () => {
   const w=boot();
   await new Promise(resolve=>w.setTimeout(resolve,10));
-  assert.equal(w.FLASHCARDS_VERSION,'4.9');
+  assert.equal(w.FLASHCARDS_VERSION,'5.0');
   assert.ok(w.document.getElementById('m-skriv'));
   assert.ok(w.document.getElementById('modSkriv'));
-  assert.match(w.document.title,/v4\.9/);
+  assert.match(w.document.title,/v5\.0/);
   w.document.getElementById('m-skriv').click();
   assert.equal(w.document.getElementById('modSkriv').style.display,'block');
   assert.ok(w.document.getElementById('v49-topic'));
