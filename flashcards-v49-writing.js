@@ -530,7 +530,9 @@
     });
     if(T.allowSpectators) sendToSpectators({
       t:'writing-spectator-start',config:T.writingConfig,deadline:T.writingDeadline||0,
-      players,showEssays:!!T.writingConfig.showSpectatorEssays
+      players,showEssays:!!T.writingConfig.showSpectatorEssays,
+      peers:T.writingConfig.showSpectatorEssays ? participantRows().map(p=>({id:p.id,name:p.name,submitted:p.submitted,
+        text:String(T.writingSubmitted[p.id] ? T.writingSubmitted[p.id].text : (T.writingDrafts[p.id] && T.writingDrafts[p.id].text) || '')})) : []
     });
   }
   function startWritingCompetition() {
@@ -628,9 +630,19 @@
       $('v49-comp-message').textContent='Din text är inlämnad och låst. Du kan nu följa de andras texter nedanför.';
       if(T.writingPeerCache)renderPeerWatch(Object.values(T.writingPeerCache));
     }
+    if(T.writingClockTimer)clearInterval(T.writingClockTimer);
     if(T.writingDeadline) {
-      const tick=()=>{if(!T||!T.writingDeadline)return;const clock=$('v49-comp-clock');if(clock)clock.textContent='Tid kvar: '+formatTime(Math.max(0,T.writingDeadline-Date.now()));};
-      tick();
+      const tick=()=>{
+        if(!T||!T.writingDeadline)return;
+        const left=Math.max(0,T.writingDeadline-Date.now());
+        const clock=$('v49-comp-clock');if(clock)clock.textContent='Tid kvar: '+formatTime(left);
+        if(left===0&&!T.writingMineSubmitted){
+          const box=$('v49-comp-message');if(box)box.textContent='Tiden har gått. Väntar på värdens inlämningssynk…';
+          const editor=$('v49-comp-editor');if(editor)editor.disabled=true;
+          const button=$('v49-comp-submit');if(button)button.disabled=true;
+        }
+      };
+      tick();T.writingClockTimer=setInterval(tick,1000);
     }
   }
   function statusPayloadClient() {
