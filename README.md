@@ -2,7 +2,7 @@
 
 **Ny här?** Du behöver en AI-nyckel för att få svaren rättade. Så här skaffar du en gratis Groq-nyckel: [GROQ-NYCKEL.md](GROQ-NYCKEL.md).
 
-## Version 4.9 – skrivläge och skrivtävlingar
+## Version 5.0 – Plugga-varumärke och skrivlägear
 
 - **Skrivläge.** Skapa en egen skrivuppgift med ämne, språk, instruktioner samt minsta och högsta antal ord. Texteditorn räknar ord live och sparar utkast automatiskt på den här enheten.
 - **AI-bedömning av texter.** Tre separata granskare (lärare, kritisk granskare och språkexpert) ger oberoende återkoppling. En slutdomare granskar originaltexten och granskarnas bedömningar. Om slutdomaren inte svarar visas en tydligt markerad preliminär bedömning från en tillgänglig granskare.
@@ -48,7 +48,7 @@ Ett läxförhör om de första flodkulturerna och om jordens inre och yttre kraf
 en AI rättar mot facit, och appen håller reda på vilka frågor som sitter och
 vilka som behöver repeteras.
 
-**Sidan ligger här:** https://aldur13.github.io/Plugga/
+**Sidan ligger här:** https://aldur13.github.io/plugga/
 
 Appens gränssnitt är en statisk webbplats. Multiplayer använder PeerJS först och
 Supabase Realtime som reserv; konto och offentlig matchhistorik använder också
@@ -400,7 +400,7 @@ sparas progressen också i molnet (Supabase), så att man kan fortsätta på en 
 
 **Det här behöver göras en gång i Supabase** (Dashboard för projektet `cicxvhjydsmgnysbkjlu`)
 1. **SQL Editor** → klistra in hela `supabase/setup.sql` → *Run*. Det går bra att köra igen.
-2. **Authentication → URL Configuration**: *Site URL* = `https://aldur13.github.io/Plugga` och samma adress under
+2. **Authentication → URL Configuration**: *Site URL* = `https://aldur13.github.io/plugga` och samma adress under
    *Redirect URLs*.
 3. **Authentication → Sign In / Providers → Email**: *Minimum password length* = 10.
 4. **Bekräfta e-post och mejlutskick, läs det här innan du bjuder in vänner:** Supabases inbyggda mejltjänst är bara
