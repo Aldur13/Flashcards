@@ -1,4 +1,4 @@
-# Flashcards – läxförhör, lärande, tävling och skrivande
+# Plugga
 
 **Ny här?** Du behöver en AI-nyckel för att få svaren rättade. Så här skaffar du en gratis Groq-nyckel: [GROQ-NYCKEL.md](GROQ-NYCKEL.md).
 
@@ -48,7 +48,7 @@ Ett läxförhör om de första flodkulturerna och om jordens inre och yttre kraf
 en AI rättar mot facit, och appen håller reda på vilka frågor som sitter och
 vilka som behöver repeteras.
 
-**Sidan ligger här:** https://aldur13.github.io/Flashcards/
+**Sidan ligger här:** https://aldur13.github.io/Plugga/
 
 Appens gränssnitt är en statisk webbplats. Multiplayer använder PeerJS först och
 Supabase Realtime som reserv; konto och offentlig matchhistorik använder också
@@ -71,10 +71,10 @@ Version 4.2 bygger vidare på funktionerna i v4.1 och lägger till ett separat `
 - **Matchhistorik:** historiken sparas lokalt och kan publiceras anonymt med
   frågor, svar, poäng och AI-feedback. Publicering kräver samtycke från värden
   och alla spelare samt att värden är inloggad på ett konto.
-- **Återanslutning för spelare:** varje spelare får en personlig återanslutningstoken som sparas lokalt i samma webbläsare. Om fliken eller hela webbläsaren stängs kan spelaren öppna Flashcards igen, välja **Gå med i spel** och trycka på **Återanslut till matchen**. Den senaste oskickade svarstexten sparas också lokalt och kan återställas.
+- **Återanslutning för spelare:** varje spelare får en personlig återanslutningstoken som sparas lokalt i samma webbläsare. Om fliken eller hela webbläsaren stängs kan spelaren öppna Plugga igen, välja **Gå med i spel** och trycka på **Återanslut till matchen**. Den senaste oskickade svarstexten sparas också lokalt och kan återställas.
 - **Längre reservplats:** en frånkopplad spelare behåller sin plats i lobbyn i upp till 10 minuter. Under en pågående match ligger spelarens plats kvar tills matchen avslutas, så spelaren kan återkomma senare.
 - **Historik autosparas:** värdens webbläsare uppdaterar sin lokala matchhistorik när rundor, utkast och svar ändras. Historiken innehåller färdiga rundor och den senast sparade pågående rundan. Samma match uppdateras i historiken i stället för att skapa dubbletter.
-- **Versionsmärke:** `Flashcards v4.2` visas i nedre hörnet.
+- **Versionsmärke:** `Plugga v4.2` visas i nedre hörnet.
 
 ### Aktivera offentlig matchhistorik
 
@@ -303,7 +303,7 @@ Under **Plugga → AI → API-nycklar på kontot** kan du spara upp till tre nyc
 1. Kör först supabase/setup.sql om kontot/progressen inte redan är uppsatt. Kör sedan hela supabase/api-keys-vault.sql i Supabase SQL Editor.
 2. Öppna Project Settings → Edge Functions → Secrets och lägg till FLASHCARDS_VAULT_KEY. Skapa ett separat slumpmässigt värde lokalt, till exempel med kommandot openssl rand -base64 48. Värdet måste vara minst 32 tecken. Spara det direkt i Supabase; lägg det aldrig i GitHub, webbappen eller en chatt.
 3. GitHub Actions publicerar funktionen api-keys-vault automatiskt när dess kod ändras. Den använder projektets befintliga SUPABASE_ACCESS_TOKEN-secret.
-4. Logga in på Flashcards, byt till kontoprofilen under Profil, öppna Plugga → AI och tryck Hämta från konto / synka. Lägg sedan in nycklarna och spara.
+4. Logga in på Plugga, byt till kontoprofilen under Profil, öppna Plugga → AI och tryck Hämta från konto / synka. Lägg sedan in nycklarna och spara.
 
 **Säkerhetsmodell:** webbläsaren skickar nyckelvalvet till en Supabase Edge Function med den inloggade användarens session. Funktionen verifierar sessionen och krypterar hela valvet med AES-256-GCM innan det skrivs till databasen. Krypteringsnyckeln ligger bara som Supabase Function Secret. Databastabellen har RLS aktiverat utan klientpolicyer och klientrollerna har inga tabellrättigheter; endast Edge Functionens service-roll kan läsa eller skriva ciphertext. Funktionen dekrypterar bara efter att användarens session har verifierats. Nycklarna måste ändå skickas till respektive AI-leverantör när du använder tjänsten, och den som har tillgång till en inloggad webbläsare kan använda nycklarna där. Radera nycklar du inte längre använder och skydda kontot.
 
@@ -400,7 +400,7 @@ sparas progressen också i molnet (Supabase), så att man kan fortsätta på en 
 
 **Det här behöver göras en gång i Supabase** (Dashboard för projektet `cicxvhjydsmgnysbkjlu`)
 1. **SQL Editor** → klistra in hela `supabase/setup.sql` → *Run*. Det går bra att köra igen.
-2. **Authentication → URL Configuration**: *Site URL* = `https://aldur13.github.io/Flashcards` och samma adress under
+2. **Authentication → URL Configuration**: *Site URL* = `https://aldur13.github.io/Plugga` och samma adress under
    *Redirect URLs*.
 3. **Authentication → Sign In / Providers → Email**: *Minimum password length* = 10.
 4. **Bekräfta e-post och mejlutskick, läs det här innan du bjuder in vänner:** Supabases inbyggda mejltjänst är bara
@@ -420,7 +420,7 @@ sparas progressen också i molnet (Supabase), så att man kan fortsätta på en 
   molnet och från konton visas som ren text.
 - Appen sparar e-postadresser (även vänners). En vuxen bör titta över Supabase-projektet och hur adresserna hanteras.
 - GitHub-tokens som klistrats in i chattar ska raderas på github.com/settings/tokens. Nästa push kräver en ny
-  *fine-grained* token: bara repot `Flashcards`, *Contents: read and write*, giltig en dag.
+  *fine-grained* token: bara repot `Plugga`, *Contents: read and write*, giltig en dag.
 
 **Senare steg:** uppladdning av frågepaket som JSON (med validering och privata paket), därefter AI-anrop via en
 serverfunktion och Supabase Realtime för Tävla.
