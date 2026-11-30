@@ -48,12 +48,12 @@ function boot({ withSupabase } = {}) {
 
 const fakeConn = () => ({ open: true, sent: [], closed: false, send(m) { this.sent.push(m); }, close() { this.closed = true; } });
 
-test('version badge and title say v4.8', { skip: !JSDOM }, () => {
+test('version badge and title say v4.9', { skip: !JSDOM }, () => {
   const { w } = boot();
-  assert.equal(w.document.getElementById('v41-badge').textContent, 'Flashcards v4.8');
-  assert.equal(w.document.title, 'Flashcards v4.8 — plugga och tävla');
+  assert.equal(w.document.getElementById('v41-badge').textContent, 'Flashcards v4.9');
+  assert.equal(w.document.title, 'Flashcards v4.9 — plugga, tävla och skriv');
   assert.doesNotMatch(read('flashcards-v42-resume.js') + read('flashcards-v43-multijudge.js'), /Flashcards v4\.[23]'/);
-  assert.equal(w.FLASHCARDS_VERSION, '4.8');
+  assert.equal(w.FLASHCARDS_VERSION, '4.9');
 });
 
 test('game codes only use characters that cannot be confused, and tokens are long and random', { skip: !JSDOM }, () => {
@@ -206,12 +206,12 @@ test('the answer box markup tells players that pasting is off', () => {
   assert.match(read('index.html'), /Det går inte att klistra in text här/);
 });
 
-test('v4.8 script loads last and is syntax checked in CI', () => {
+test('v4.9 script loads last and is syntax checked in CI', () => {
   const html = read('index.html');
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1].split('?')[0]);
-  assert.equal(scripts[scripts.length - 1], 'flashcards-v48-stability.js');
-  assert.match(read('.github/workflows/ci.yml'), /node --check flashcards-v48-stability\.js/);
-  assert.match(read('test/package.json'), /v48\.test\.js/);
+  assert.equal(scripts[scripts.length - 1], 'flashcards-v49-writing.js');
+  assert.match(read('.github/workflows/ci.yml'), /node --check flashcards-v49-writing\.js/);
+  assert.match(read('test/package.json'), /v49-writing\.test\.js/);
 });
 
 test('README links to the Groq key guide and the guide covers the key steps', () => {
