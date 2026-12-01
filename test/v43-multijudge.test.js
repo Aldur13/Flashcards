@@ -113,8 +113,8 @@ const card = { q: 'Vad testas?', a: 'Facit' };
 const plain = value => JSON.parse(JSON.stringify(value));
 
 test('the page loads scripts in safe order and all JavaScript sources parse', () => {
-  const resume = app.indexOf('<script src="flashcards-v42-resume.js"></script>');
-  const multi = app.indexOf('<script src="flashcards-v43-multijudge.js"></script>');
+  const resume = app.indexOf('flashcards-v42-resume.js?');
+  const multi = app.indexOf('flashcards-v43-multijudge.js?');
   assert.ok(resume >= 0 && multi > resume, 'v4.3 must load after the resume script');
   assert.match(addon, /Flashcards v4\.3/);
   assert.match(app, /Besvara frågan korrekt\. Utfyllnad ger inga extra poäng\./);

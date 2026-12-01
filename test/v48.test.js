@@ -48,12 +48,12 @@ function boot({ withSupabase } = {}) {
 
 const fakeConn = () => ({ open: true, sent: [], closed: false, send(m) { this.sent.push(m); }, close() { this.closed = true; } });
 
-test('version badge and title say v5.1', { skip: !JSDOM }, () => {
+test('version badge and title say v5.2', { skip: !JSDOM }, () => {
   const { w } = boot();
-  assert.equal(w.document.getElementById('v41-badge').textContent, 'Flashcards v5.1');
-  assert.equal(w.document.title, 'Flashcards v5.1 — plugga, tävla och skriv');
+  assert.equal(w.document.getElementById('v41-badge').textContent, 'Flashcards v5.2');
+  assert.equal(w.document.title, 'Flashcards v5.2 — plugga, tävla och skriv');
   assert.doesNotMatch(read('flashcards-v42-resume.js') + read('flashcards-v43-multijudge.js'), /Flashcards v4\.[23]'/);
-  assert.equal(w.FLASHCARDS_VERSION, '5.1');
+  assert.equal(w.FLASHCARDS_VERSION, '5.2');
 });
 
 test('game codes only use characters that cannot be confused, and tokens are long and random', { skip: !JSDOM }, () => {

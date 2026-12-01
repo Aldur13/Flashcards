@@ -2,6 +2,12 @@
 
 **Ny här?** Du behöver en AI-nyckel för att få svaren rättade. Så här skaffar du en gratis Groq-nyckel: [GROQ-NYCKEL.md](GROQ-NYCKEL.md).
 
+## Version 5.2 – stabilare tävlingsanslutning
+
+- **Bättre reservanslutning.** Om PeerJS aldrig lyckas öppna sin signalanslutning (vanligt på nätverk som blockerar WebSocket) växlar deltagaren automatiskt till Supabase Realtime (om projektets Supabase-inställningar är konfigurerade) i stället för att avbryta efter 15 sekunder. Även oväntade PeerJS-fel före inträde provar reservsystemet först.
+- **Enhetlig versionsmärkning.** Appen visar v5.2 och lokala skript använder samma cache-version. PeerJS-biblioteket och Supabase-CDN lämnas oförändrade.
+- **Anonym historik.** Offentliga spelarnamn visas som Spelare 1, Spelare 2 osv. Lag visas fortsatt som Lag A/Lag B; exakt namn som förekommer ensamt i svar/feedback ersätts också.
+
 ## Version 5.1 – svarslogg och rättelser
 
 - **Nytt område: Öva till prov december åk 7** (Matematik → Geometri). 25 frågor i fem nivåer, från omkrets och vinklar till Pythagoras sats och resonemang.

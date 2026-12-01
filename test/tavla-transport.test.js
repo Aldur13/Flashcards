@@ -195,6 +195,46 @@ test('host re-registers with PeerServer after a signaling disconnect', () => {
   assert.equal(context.lobbyRenders, 2);
 });
 
+
+test('client falls back to Supabase Realtime if PeerJS signaling never opens', () => {
+  const clock = fakeClock();
+  const handlers = {};
+  const sent = [];
+  const channel = {
+    on(_kind, filter, fn) { handlers[filter.event] = fn; return this; },
+    subscribe(fn) { fn('SUBSCRIBED'); return this; },
+    send(message) { sent.push(message); return Promise.resolve('ok'); }
+  };
+  const client = { channel: () => channel, removeChannel() {} };
+  class Peer extends Emitter {
+    static instances = [];
+    constructor(options) { super(); this.options = options; Peer.instances.push(this); }
+    destroy() { this.destroyed = true; }
+    connect() { throw new Error('PeerJS should not be used after timeout fallback'); }
+  }
+  const context = vm.createContext({
+    Peer,
+    window: { FLASHCARDS_SUPABASE_CONFIG: { url: 'https://example.supabase.co', key: 'public-test-key' }, supabase: { createClient: () => client } },
+    console, Math, Date, JSON, Object, String, Array, Number,
+    crypto: { randomUUID: () => 'fallback-client' },
+    setTimeout: (fn, ms) => clock.setTimeout(fn, ms),
+    clearTimeout: id => clock.clearTimeout(id),
+    setInterval: (fn, ms) => clock.setInterval(fn, ms),
+    clearInterval: id => clock.clearInterval(id),
+    tKlientData: message => { context.receivedClient = message; },
+    tPanel: message => { context.panel = message; },
+    tFel: message => { context.lastError = message; },
+    tMeny() {}
+  });
+  vm.runInContext('let T = null;', context);
+  vm.runInContext(peerOptions + stopFunction + clientFunction, context);
+  vm.runInContext("tAnslut('ABCDE', 'Test')", context);
+  assert.equal(sent.length, 0, 'Realtime should wait until the PeerJS signaling timeout');
+  clock.advance(15000);
+  assert.equal(sent[0].payload.message.t, 'join', 'the client should join through Supabase after PeerJS times out');
+  assert.equal(vm.runInContext('T.transport', context), 'realtime');
+});
+
 test('Supabase Realtime fallback routes a client join to the host adapter', () => {
   const handlers = {};
   const sent = [];

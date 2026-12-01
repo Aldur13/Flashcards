@@ -9,8 +9,8 @@ const addon = fs.readFileSync(path.join(root, 'flashcards-v41.js'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase', 'v4.1-match-history.sql'), 'utf8');
 
 test('v4.1 add-on is loaded and exposes the current version badge', () => {
-  assert.match(app, /<script src="flashcards-v41\.js"><\/script>/);
-  assert.match(addon, /const VERSION = '4\.8'/);
+  assert.match(app, /<script src="flashcards-v41\.js(?:\?[^\"]*)?"><\/script>/);
+  assert.match(addon, /const VERSION = '5\.2'/);
   assert.match(addon, /badge\.textContent='Flashcards v'\+VERSION/);
 });
 
@@ -47,7 +47,7 @@ test('public history requires host consent, per-player consent and an authentica
 });
 
 test('public history uses anonymous participant labels and strips common contact details', () => {
-  assert.match(addon, /Deltagare '\+\(aliases\.size\+1\)/);
+  assert.match(addon, /Spelare '\+\(aliases\.size\+1\)/);
   assert.match(addon, /e-post borttagen/);
   assert.match(addon, /telefonnummer borttaget/);
   assert.match(addon, /länk borttagen/);

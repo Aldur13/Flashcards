@@ -2387,12 +2387,17 @@ function tAnslut(kod,namn){
       }
       aterforsok(e.type==='peer-unavailable'?'Värden hittades inte ännu.':'Nätverksanslutningen återställs.');return;
     }
-    if(!state.hasJoined)visaFel();
-    else aterforsok('Anslutningen avbröts ('+e.type+').');
+    if(!state.hasJoined){
+      if(tRealtimeJoin(state))return;
+      visaFel();
+    }else aterforsok('Anslutningen avbröts ('+e.type+').');
   });
   state.anslutTimeout=setTimeout(()=>{
-    if(T===state&&!state.signalReady)visaFel();
-  },20000);
+    if(T!==state||state.signalReady)return;
+    // PeerJS kan fastna innan signaling ens öppnas (t.ex. skolnät som blockerar WebSocket).
+    // Växla då till den redan tillgängliga Supabase-kanalen i stället för att ge upp.
+    if(!tRealtimeJoin(state))visaFel();
+  },15000);
 }
 function tKlientData(m){
   if(!T||T.roll!=='klient'||!m||typeof m!=='object'||typeof m.t!=='string')return;
@@ -2428,20 +2433,20 @@ setMode(localStorage.getItem('flod-mode')==='sprak'?'sprak':'plugga');
 if(!harValtAmnen())visaAmnesval();
 laddaPool().then(poolKlar);
 </script>
-<script>window.FLASHCARDS_VERSION='5.1';</script>
-<script src="konto.js?v=20261124-2055"></script>
-<script src="flashcards-v41.js"></script>
-<script src="flashcards-v42-resume.js"></script>
-<script src="flashcards-v43-multijudge.js"></script>
-<script src="flashcards-v44-shared.js"></script>
-<script src="flashcards-v45-distributed-grading.js"></script>
-<script src="flashcards-account-keys.js?v=20261124-2055"></script>
-<script src="flashcards-v46-merit.js"></script>
-<script src="flashcards-v47-cutoffs-data.js"></script>
-<script src="flashcards-v47-prognos.js"></script>
-<script src="flashcards-v47-cutoffs.js"></script>
-<script src="flashcards-v48-stability.js"></script>
-<script src="flashcards-v49-writing.js"></script>
+<script>window.FLASHCARDS_VERSION='5.2';</script>
+<script src="konto.js?v=5.2-20261201"></script>
+<script src="flashcards-v41.js?v=5.2-20261201"></script>
+<script src="flashcards-v42-resume.js?v=5.2-20261201"></script>
+<script src="flashcards-v43-multijudge.js?v=5.2-20261201"></script>
+<script src="flashcards-v44-shared.js?v=5.2-20261201"></script>
+<script src="flashcards-v45-distributed-grading.js?v=5.2-20261201"></script>
+<script src="flashcards-account-keys.js?v=5.2-20261201"></script>
+<script src="flashcards-v46-merit.js?v=5.2-20261201"></script>
+<script src="flashcards-v47-cutoffs-data.js?v=5.2-20261201"></script>
+<script src="flashcards-v47-prognos.js?v=5.2-20261201"></script>
+<script src="flashcards-v47-cutoffs.js?v=5.2-20261201"></script>
+<script src="flashcards-v48-stability.js?v=5.2-20261201"></script>
+<script src="flashcards-v49-writing.js?v=5.2-20261201"></script>
 
 </body>
 </html>

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '4.8';
+  const VERSION = '5.2';
   const LS_DAILY = 'flashcards-v41-daily';
   const LS_SETTINGS = 'flashcards-v41-settings';
   const LS_HISTORY = 'flashcards-v41-history';
@@ -244,7 +244,7 @@
     persistProgressHistory(false);
   }
   function redactPublic(s){return String(s||'').slice(0,1200).replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[e-post borttagen]').replace(/\+?\d[\d ()-]{8,}\d/g,m=>(m.match(/\d/g)||[]).length>=10?'[telefonnummer borttaget]':m).replace(/https?:\/\/\S+/gi,'[länk borttagen]');}
-  function anonymizeRounds(rows,redactPrivate){const aliases=new Map();return (rows||[]).map(r=>({nr:r.nr,question:redactPublic(r.question),referenceAnswer:redactPublic(r.referenceAnswer),webChecked:!!r.webChecked,timeoutIncomplete:!!r.timeoutIncomplete,answers:(r.answers||[]).map(a=>{const original=String(a.name||'');let name;if(/^Lag [AB]$/.test(original))name=original;else{if(!aliases.has(original))aliases.set(original,'Deltagare '+(aliases.size+1));name=aliases.get(original);}const isPublic=a.public!==false;if(redactPrivate&&!isPublic)return {name,public:false,answer:'',score:null,feedback:'',errors:''};return {name,public:isPublic,answer:redactPublic(a.answer),score:a.score,feedback:redactPublic(a.feedback),errors:redactPublic(a.errors)};})}));}
+  function anonymizeRounds(rows,redactPrivate){const aliases=new Map();return (rows||[]).map(r=>({nr:r.nr,question:redactPublic(r.question),referenceAnswer:redactPublic(r.referenceAnswer),webChecked:!!r.webChecked,timeoutIncomplete:!!r.timeoutIncomplete,answers:(r.answers||[]).map(a=>{const original=String(a.name||'');let name;if(/^Lag [AB]$/.test(original))name=original;else{if(!aliases.has(original))aliases.set(original,'Spelare '+(aliases.size+1));name=aliases.get(original);}const isPublic=a.public!==false;if(redactPrivate&&!isPublic)return {name,public:false,answer:'',score:null,feedback:'',errors:''};const anonymizeText=value=>{const clean=redactPublic(value);return original.trim()&&clean.trim()===original.trim()?name:clean;};return {name,public:isPublic,answer:anonymizeText(a.answer),score:a.score,feedback:anonymizeText(a.feedback),errors:anonymizeText(a.errors)};})}));}
   let historyDbPromise=null;
   function openLocalHistoryDb(){
     if(historyDbPromise)return historyDbPromise;
@@ -271,12 +271,12 @@
   function persistProgressHistory(completed){
     if(!T||!Array.isArray(T.historyRounds)||!T.matchId)return;
     const players=Object.values(T.sp||{}).filter(p=>p.id==='h'||p.token);
-    const labels={};let next=1;players.forEach(p=>{labels[p.id]=p.id==='h'?'Värd':'Deltagare '+(next++);});
+    const labels={};let next=1;players.forEach(p=>{labels[p.id]='Spelare '+(next++);});
     let drafts=[];
     if(T.format&&T.format!=='solo'&&T.teams){drafts=Object.keys(T.teams).map(id=>({name:TEAM_LABEL[id]||('Lag '+id),answer:String(T.teams[id].text||'').slice(0,1200)}));}
-    else{const snap=typeof liveDraftSnapshot==='function'?liveDraftSnapshot():(T.liveDrafts||{});drafts=Object.keys(snap||{}).map(id=>({name:labels[id]||'Deltagare',answer:String(snap[id]&&snap[id].text||'').slice(0,1200)}));}
+    else{const snap=typeof liveDraftSnapshot==='function'?liveDraftSnapshot():(T.liveDrafts||{});drafts=Object.keys(snap||{}).map(id=>({name:labels[id]||'Spelare',answer:String(snap[id]&&snap[id].text||'').slice(0,1200)}));}
     const currentRound=!completed&&T.fas==='runda'&&T.q?{nr:T.nr,question:String(T.q.q||'').slice(0,300),drafts,submitted:Object.keys(T.svar||{}).length}:null;
-    localHistory({matchId:T.matchId,created_at:T.matchStartedAt||new Date().toISOString(),updated_at:new Date().toISOString(),completed:!!completed,format:T.format||'solo',tournament:!!(T.set&&T.set.tournament),players:players.map((p,i)=>({name:labels[p.id]||('Deltagare '+(i+1))})),rounds:anonymizeRounds(T.historyRounds),currentRound});
+    localHistory({matchId:T.matchId,created_at:T.matchStartedAt||new Date().toISOString(),updated_at:new Date().toISOString(),completed:!!completed,format:T.format||'solo',tournament:!!(T.set&&T.set.tournament),players:players.map((p,i)=>({name:labels[p.id]||('Spelare '+(i+1))})),rounds:anonymizeRounds(T.historyRounds),currentRound});
   }
   async function authenticatedSupabase(){
     const client=typeof tSupabaseClient==='function'?tSupabaseClient():null;if(!client)return null;
@@ -291,7 +291,7 @@
   async function publishHistory(){
     if(!T||!T.historyRounds||!T.historyRounds.length)return;
     const state=T;const players=Object.values(state.sp||{}).filter(p=>p.id==='h'||p.token);
-    const base={matchId:state.matchId||null,created_at:state.matchStartedAt||new Date().toISOString(),updated_at:new Date().toISOString(),completed:true,currentRound:null,format:state.format||'solo',tournament:!!(state.set&&state.set.tournament),players:players.map((p,i)=>({name:'Deltagare '+(i+1)}))};
+    const base={matchId:state.matchId||null,created_at:state.matchStartedAt||new Date().toISOString(),updated_at:new Date().toISOString(),completed:true,currentRound:null,format:state.format||'solo',tournament:!!(state.set&&state.set.tournament),players:players.map((p,i)=>({name:'Spelare '+(i+1)}))};
     localHistory({...base,rounds:anonymizeRounds(state.historyRounds,false)});
     if(state.historyConsent!==true){state.historyPublishStatus='Inte publicerad: värden har inte godkänt offentlig historik.';return;}
     const publicRounds=anonymizeRounds(state.historyRounds,true);
