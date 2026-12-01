@@ -4,11 +4,13 @@
 
 ## Version 5.1 – svarslogg och rättelser
 
+- **Nytt område: Öva till prov december åk 7** (Matematik → Geometri). 25 frågor i fem nivåer, från omkrets och vinklar till Pythagoras sats och resonemang.
+- **Rättelse för delade kort.** Uppladdning av kort fungerade inte ("Du har inte rätt att göra det"). Orsaken var att databasen saknade läsrätt på kolumnen `q_norm`, som behövs för att hoppa över dubbletter. Raden `grant select (q_norm) …` finns nu i `supabase/v4.4-shared-cards.sql`. Kör SQL-filen igen (workflowet *Apply Supabase SQL* eller SQL Editor).
 - **Svarslogg i Register.** Varje rättad fråga sparas på enheten (de 500 senaste) med fråga, ditt svar, facit, dom och feedback. Under Register kan du filtrera på Rätt/Nästan/Fel, bläddra med *Visa fler* och rensa loggen. Vinner du en överklagan uppdateras domen i loggen.
 - **Förklara svaret** visar nu ren text (inga tabeller eller `**`) och får inte hitta på siffror eller säga emot bedömningen.
 - **Mejllänkar** (bekräfta e-post, glömt lösenord) skickar tillbaka till sidan du faktiskt använder, `https://aldur13.github.io/plugga`, inte den gamla Flashcards-adressen. Ändra också *Site URL* och *Redirect URLs* i Supabase (Authentication → URL Configuration) till den nya adressen, annars kan gamla länkar fortfarande peka fel.
 
-## Version 5.0 – Plugga-varumärke och skrivlägear
+## Version 5.0 – Plugga-varumärke och skrivläge
 
 - **Skrivläge.** Skapa en egen skrivuppgift med ämne, språk, instruktioner samt minsta och högsta antal ord. Texteditorn räknar ord live och sparar utkast automatiskt på den här enheten.
 - **AI-bedömning av texter.** Tre separata granskare (lärare, kritisk granskare och språkexpert) ger oberoende återkoppling. En slutdomare granskar originaltexten och granskarnas bedömningar. Om slutdomaren inte svarar visas en tydligt markerad preliminär bedömning från en tillgänglig granskare.

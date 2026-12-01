@@ -49,6 +49,9 @@ create policy "shared_cards_ta_bort" on public.shared_cards
 revoke all on public.shared_cards from public, anon, authenticated;
 grant select (nr, subject, category, q, a, oppen, dolt, created_at) on public.shared_cards to anon, authenticated;
 grant select (owner_id) on public.shared_cards to authenticated;
+-- Appen skickar on_conflict=subject,q_norm (hoppa över dubbletter). Postgres kräver då läsrätt på
+-- båda kolumnerna i den unika nyckeln, annars blir det "permission denied" vid varje uppladdning.
+grant select (q_norm) on public.shared_cards to anon, authenticated;
 grant insert (subject, category, q, a, oppen) on public.shared_cards to authenticated;
 grant delete on public.shared_cards to authenticated;
 
