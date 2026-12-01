@@ -2,6 +2,12 @@
 
 **Ny här?** Du behöver en AI-nyckel för att få svaren rättade. Så här skaffar du en gratis Groq-nyckel: [GROQ-NYCKEL.md](GROQ-NYCKEL.md).
 
+## Version 5.1 – svarslogg och rättelser
+
+- **Svarslogg i Register.** Varje rättad fråga sparas på enheten (de 500 senaste) med fråga, ditt svar, facit, dom och feedback. Under Register kan du filtrera på Rätt/Nästan/Fel, bläddra med *Visa fler* och rensa loggen. Vinner du en överklagan uppdateras domen i loggen.
+- **Förklara svaret** visar nu ren text (inga tabeller eller `**`) och får inte hitta på siffror eller säga emot bedömningen.
+- **Mejllänkar** (bekräfta e-post, glömt lösenord) skickar tillbaka till sidan du faktiskt använder, `https://aldur13.github.io/plugga`, inte den gamla Flashcards-adressen. Ändra också *Site URL* och *Redirect URLs* i Supabase (Authentication → URL Configuration) till den nya adressen, annars kan gamla länkar fortfarande peka fel.
+
 ## Version 5.0 – Plugga-varumärke och skrivlägear
 
 - **Skrivläge.** Skapa en egen skrivuppgift med ämne, språk, instruktioner samt minsta och högsta antal ord. Texteditorn räknar ord live och sparar utkast automatiskt på den här enheten.

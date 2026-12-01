@@ -92,6 +92,20 @@
     };
   }
 
+  // Förklaringen visas som ren text, så markdown (tabeller, **, #) rensas bort, och
+  // prompten förbjuder AI:n att hitta på siffror eller säga emot själva bedömningen.
+  function forklaringsPrompt(r){
+    const dom={ratt:'rätt',nastan:'nästan rätt',fel:'fel'}[r.verdict]||String(r.verdict);
+    return `Du förklarar för en elev i årskurs 7 varför ett svar bedömdes som det gjorde.\nRegler:\n- Utgå ENDAST från frågan, facit, elevens svar och bedömningen nedan. Hitta aldrig på siffror, vinklar, årtal eller fakta som inte står där.\n- Bedömningen ("${dom}") är redan bestämd. Säg aldrig emot den. Var svaret rätt eller nästan rätt får du inte säga att det var fel.\n- Skriv ren svenska utan markdown: inga tabeller, inga rubriker med #, ingen fetstil med ** och inga |-tecken. Använd korta rader eller 1., 2., 3.\n- Högst 120 ord: 2 till 4 korta steg, och sist en rad som börjar med "Minnesknep:".\n- Verkar frågan och facit handla om olika saker, säg det kort i stället för att gissa.\n\nFråga: ${r.shown}\nFacit: ${r.kort.a}\nElevens svar: ${r.svar}\nBedömning: ${dom}\nFeedback: ${r.feedback}`;
+  }
+  function rensaForklaring(t){
+    return String(t==null?'':t).split('\n')
+      .filter(l=>!/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l))
+      .map(l=>l.includes('|')?l.split('|').map(x=>x.trim()).filter(Boolean).join(' – '):l)
+      .join('\n').replace(/\*\*|__/g,'').replace(/^\s*#{1,6}\s*/gm,'').replace(/`/g,'').replace(/\n{3,}/g,'\n\n').trim();
+  }
+  window.pluggaForklaring={prompt:forklaringsPrompt,rensa:rensaForklaring};
+
   // Explanations and daily progress are layered on top of the existing AI grader.
   if(typeof check==='function'){
     check=async function(){
@@ -102,7 +116,7 @@
         const res=$v('res'); if(res&&!$v('v41-explain')){
           const b=document.createElement('button');b.id='v41-explain';b.className='act ghost';b.style.width='100%';b.style.marginTop='8px';b.textContent='Förklara svaret steg för steg';
           const out=document.createElement('div');out.id='v41-explanation';out.className='v41-card';out.style.display='none';res.append(b,out);
-          b.onclick=async()=>{b.disabled=true;b.textContent='Förklarar…';try{const r=await callAI(`Förklara på enkel svenska för en elev i årskurs 7 varför svaret bedömdes så här. Ge en kort steg-för-steg-förklaring och ett minnesknep. Hitta inte på fakta.\nFråga: ${sistaRattning.shown}\nFacit: ${sistaRattning.kort.a}\nElevens svar: ${sistaRattning.svar}\nBedömning: ${sistaRattning.verdict}\nFeedback: ${sistaRattning.feedback}`);out.textContent=r;out.style.display='block';}catch(e){out.textContent='Kunde inte skapa förklaringen: '+(e.message||'AI-fel');out.style.display='block';}finally{b.disabled=false;b.textContent='Förklara igen';}};
+          b.onclick=async()=>{b.disabled=true;b.textContent='Förklarar…';try{const r=rensaForklaring(await callAI(forklaringsPrompt(sistaRattning)));out.textContent=r;out.style.display='block';}catch(e){out.textContent='Kunde inte skapa förklaringen: '+(e.message||'AI-fel');out.style.display='block';}finally{b.disabled=false;b.textContent='Förklara igen';}};
         }
       }
     };

@@ -17,15 +17,32 @@
 (function () {
   'use strict';
 
+  /* Adressen som bekräftelsemejl och glömt-lösenord-mejl ska skicka tillbaka till.
+     Den räknas ut från sidan man faktiskt står på (https://ägare.github.io/repo),
+     så att en omdöpt sida aldrig skickar folk till en gammal adress. Utanför
+     github.io används den officiella adressen. */
+  function sajtAdress() {
+    var STANDARD = 'https://aldur13.github.io/plugga';
+    try {
+      var l = window.location;
+      if (l && /\.github\.io$/i.test(l.hostname)) {
+        var seg = (l.pathname || '').split('/').filter(Boolean)[0];
+        if (seg && /^[A-Za-z0-9._-]+$/.test(seg) && !/\.html?$/i.test(seg)) return l.protocol + '//' + l.host + '/' + seg;
+      }
+    } catch (e) { /* använd standardadressen */ }
+    return STANDARD;
+  }
+
   var CFG = {
     url: 'https://cicxvhjydsmgnysbkjlu.supabase.co',
     key: 'sb_publishable_ddSZGY39k1X_Uabm9cIs0Q_m7J90yry', /* publik, säker att ha i koden */
-    site: 'https://aldur13.github.io/Flashcards',
+    site: sajtAdress(),
     minLosen: 10,
     vanta: 1500
   };
   if (window.KONTO_CFG && typeof window.KONTO_CFG === 'object') Object.assign(CFG, window.KONTO_CFG);
   window.FLASHCARDS_SUPABASE_CONFIG = { url: CFG.url, key: CFG.key };
+  window.KONTO_SITE = CFG.site;
 
   var SES = 'jk-konto';
   var BAS = ['flodkulturer-v1', 'flod-amnen', 'glosor-set'];

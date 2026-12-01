@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plugga v5.0 — plugga, tävla och skriv</title>
+<title>Plugga v5.1 — plugga, tävla och skriv</title>
 <meta name="description" content="Läxförhör i historia och geografi. Skriv svaren med egna ord, en AI rättar och håller reda på vad du kan.">
 <meta name="theme-color" content="#17152D">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
@@ -483,6 +483,50 @@ let stats={}, cur=null, prevId=null, busy=false, streak=0, phrasing={};
 /* Senaste rättningen, så att en överklagan kan pröva den på nytt och räkna om
    statistiken från hur den såg ut innan. */
 let sistaRattning=null;
+
+/* ── SVARSLOGG ───────────────────────────────────────────────────────────────
+   Varje rättad fråga sparas lokalt i webbläsaren (de senaste 500) så att man kan
+   gå tillbaka i Register och se vad man svarade, facit, domen och feedbacken.   */
+const LOG_KEY='plugga-svarslogg-v1', LOG_MAX=500;
+let loggFilter='alla', loggAntal=30;
+function loggLasa(){try{const a=JSON.parse(localStorage.getItem(LOG_KEY)||'[]');return Array.isArray(a)?a.filter(e=>e&&typeof e==='object'):[];}catch(e){return [];}}
+function loggSpara(a){try{localStorage.setItem(LOG_KEY,JSON.stringify(a.slice(-LOG_MAX)));}catch(e){}}
+function loggaSvar(r){
+  if(!r)return;
+  const kort=s=>String(s==null?'':s).slice(0,700);
+  r.loggT=new Date().toISOString()+'#'+r.id;
+  const a=loggLasa();
+  a.push({t:r.loggT,id:r.id,k:kort(r.kort&&r.kort.k),q:kort(r.shown),svar:kort(r.svar),facit:kort(r.kort&&r.kort.a),verdict:r.verdict,feedback:kort(r.feedback),ovk:false});
+  loggSpara(a);
+}
+function loggUppdatera(r,verdict){
+  if(!r||!r.loggT)return;
+  const a=loggLasa(),e=a.find(x=>x.t===r.loggT);
+  if(e){e.verdict=verdict;e.ovk=true;loggSpara(a);}
+}
+function loggRita(){
+  const box=$('loggBox');if(!box)return;
+  const all=loggLasa().slice().reverse();
+  const n=f=>f==='alla'?all.length:all.filter(e=>e.verdict===f).length;
+  const lista=all.filter(e=>loggFilter==='alla'||e.verdict===loggFilter);
+  const namn={ratt:'Rätt',nastan:'Nästan',fel:'Inte riktigt'};
+  const knapp=(f,t)=>`<button class="act ghost" data-logf="${f}" style="padding:5px 10px;font-size:12px${loggFilter===f?';outline:2px solid #1B2A5B':''}">${t} (${n(f)})</button>`;
+  let h=`<p style="margin:0 0 4px;font-family:'Fraunces',serif;font-size:18px">Svarslogg</p>
+  <p style="margin:0 0 10px;font-size:13px;color:#6A6558">Dina senaste rättade svar, sparade på den här enheten.</p>
+  <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${knapp('alla','Alla')}${knapp('ratt','Rätt')}${knapp('nastan','Nästan')}${knapp('fel','Fel')}</div>`;
+  if(!lista.length)h+=`<div class="empty">${all.length?'Inga svar med den domen.':'Inga svar loggade än. Svara på en fråga i Öva så syns den här.'}</div>`;
+  lista.slice(0,loggAntal).forEach(e=>{
+    const d=String(e.t||'').slice(0,16).replace('T',' ');
+    h+=`<div class="reg"><p class="rn" style="margin:0 0 3px">${esc(d)} · ${esc(e.k||'')} · <b>${esc(namn[e.verdict]||e.verdict||'')}</b>${e.ovk?' · efter överklagan':''}</p>
+    <p class="rq">${esc(e.q||'')}</p><p class="ra"><b>Ditt svar:</b> ${esc(e.svar||'')}</p><p class="ra"><b>Facit:</b> ${esc(e.facit||'')}</p>${e.feedback?`<p class="rn">${esc(e.feedback)}</p>`:''}</div>`;
+  });
+  if(lista.length>loggAntal)h+=`<div class="row"><button class="act ghost" id="loggMer">Visa fler</button></div>`;
+  if(all.length)h+=`<div class="row"><button class="act ghost" id="loggRensa">Rensa svarsloggen</button></div>`;
+  box.innerHTML=h;
+  box.querySelectorAll('[data-logf]').forEach(b=>{b.onclick=()=>{loggFilter=b.getAttribute('data-logf');loggAntal=30;loggRita();};});
+  const m=$('loggMer');if(m)m.onclick=()=>{loggAntal+=30;loggRita();};
+  const r=$('loggRensa');if(r)r.onclick=()=>{if(confirm('Rensa hela svarsloggen? Statistiken påverkas inte.')){loggSpara([]);loggRita();}};
+}
 
 const $=id=>document.getElementById(id);
 const st=id=>stats[id]||(stats[id]={lvl:0,ratt:0,fel:0,senast:''});
@@ -1199,6 +1243,7 @@ Svara ENDAST med ett JSON-objekt, ingen annan text och inga kodblock:
   <div class="row"><button class="act" id="nx">Nästa fråga</button></div>`;
   $('nx').onclick=()=>{audio();nextCard();$('ans').focus();};
   sistaRattning={id:cur.id, kort:cur, shown, svar:v, lvl, fore, verdict:o.verdict, feedback:o.feedback||'', saknas:o.saknas||'', provad:false};
+  loggaSvar(sistaRattning);
   renderOverklaga();
   save();
 }
@@ -1282,6 +1327,7 @@ Svara ENDAST med ett JSON-objekt, ingen annan text och inga kodblock:
     return;
   }
   r.provad=true;
+  loggUppdatera(r,d.verdict);
   // Räkna om från hur statistiken såg ut före rättningen, och lägg på den nya domen.
   const s=st(r.id);
   s.lvl=r.fore.lvl; s.ratt=r.fore.ratt; s.fel=r.fore.fel;
@@ -1383,7 +1429,9 @@ function regView(){
     bad.forEach(c=>{const s2=st(c.id);
       h+=`<div class="reg"><p class="rq">${esc(c.q)}</p><p class="ra">${esc(c.a)}</p><p class="rn">Fel ${s2.fel} gånger · nivå ${s2.lvl} av ${MAX}</p></div>`;});
   }
+  h+='<div style="height:22px"></div><div id="loggBox"></div>';
   $('v-reg').innerHTML=h;
+  loggRita();
 }
 const views={ova:['t-ova','v-ova'],stat:['t-stat','v-stat'],reg:['t-reg','v-reg'],set:['t-set','v-set']};
 function show(n){
@@ -2355,7 +2403,7 @@ setMode(localStorage.getItem('flod-mode')==='sprak'?'sprak':'plugga');
 if(!harValtAmnen())visaAmnesval();
 laddaPool().then(poolKlar);
 </script>
-<script>window.FLASHCARDS_VERSION='5.0';</script>
+<script>window.FLASHCARDS_VERSION='5.1';</script>
 <script src="konto.js?v=20261124-2055"></script>
 <script src="flashcards-v41.js"></script>
 <script src="flashcards-v42-resume.js"></script>
