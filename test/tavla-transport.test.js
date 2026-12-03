@@ -109,7 +109,7 @@ function makeContext(Peer, clock) {
     tFel: message => { context.lastError = message; },
     tMeny: () => { context.menuOpened = true; }
   });
-  vm.runInContext('let T = null;', context);
+  vm.runInContext('let T = null; function tLog(){}', context);
   vm.runInContext(stopFunction, context);
   return context;
 }
@@ -226,7 +226,7 @@ test('client falls back to Supabase Realtime if PeerJS signaling never opens', (
     tFel: message => { context.lastError = message; },
     tMeny() {}
   });
-  vm.runInContext('let T = null;', context);
+  vm.runInContext('let T = null; function tLog(){}', context);
   vm.runInContext(peerOptions + stopFunction + clientFunction, context);
   vm.runInContext("tAnslut('ABCDE', 'Test')", context);
   assert.equal(sent.length, 0, 'Realtime should wait until the PeerJS signaling timeout');
@@ -252,7 +252,7 @@ test('Supabase Realtime fallback routes a client join to the host adapter', () =
     tKlientData: message => { context.receivedClient = message; },
     tPanel: message => { context.panel = message; }
   });
-  vm.runInContext('let T = null;', context);
+  vm.runInContext('let T = null; function tLog(){}', context);
   vm.runInContext("T={roll:'host'};", context);
   const helpers = html.slice(html.indexOf('let T_SUPABASE_CLIENT=null;'), html.indexOf('function tPanel(h){'));
   vm.runInContext(helpers, context);
@@ -279,7 +279,7 @@ test('Supabase Realtime fallback lets a client send and receive game messages', 
     tHostData() {}, tKlientData: message => { context.receivedClient = message; },
     tPanel: message => { context.panel = message; }
   });
-  vm.runInContext('let T = null;', context);
+  vm.runInContext('let T = null; function tLog(){}', context);
   const helpers = html.slice(html.indexOf('let T_SUPABASE_CLIENT=null;'), html.indexOf('function tPanel(h){'));
   vm.runInContext(helpers, context);
   vm.runInContext("const state={roll:'klient',kod:'ABCDE',namn:'Test',token:'',fas:'ansluter'}; T=state; tRealtimeJoin(state);", context);
@@ -320,7 +320,7 @@ test('Supabase Realtime spectator join is separate and resumes with its observer
     tKlientData: message => { context.receivedClient = message; },
     tPanel: message => { context.panel = message; }
   });
-  vm.runInContext('let T = null;', context);
+  vm.runInContext('let T = null; function tLog(){}', context);
   const helpers = html.slice(html.indexOf('let T_SUPABASE_CLIENT=null;'), html.indexOf('function tPanel(h){'));
   vm.runInContext(helpers, context);
   vm.runInContext("const state={roll:'klient',kod:'ABCDE',namn:'Watcher',spectator:true,token:'',fas:'ansluter'}; T=state; tRealtimeJoin(state);", context);

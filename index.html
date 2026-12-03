@@ -232,6 +232,7 @@ th{font-weight:500;font-size:12px;color:#8A836F}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>')</script>
 <script src="peerjs.min.js"></script>
 <script>
 const CARDS=[
@@ -1906,7 +1907,39 @@ function tNamn(s){return String(s||'').replace(/[\u0000-\u001f<>&"'`]/g,'').trim
 function tSlump(n){try{const a=new Uint32Array(n);crypto.getRandomValues(a);return a;}catch(e){return Array.from({length:n},()=>Math.floor(Math.random()*4294967296));}}
 function tKod(){return Array.from(tSlump(5),x=>TK[x%TK.length]).join('');}
 function tToken(){return Array.from(tSlump(16),x=>TK_TOKEN[x%TK_TOKEN.length]).join('');}
-function tPeerOptions(){return {host:'0.peerjs.com',port:443,path:'/',secure:true,debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};}
+
+/* ===== Tävla-logg: detaljerad logg för felsökning (knappen "Logg" nere till höger) ===== */
+const T_LOG=[];const T_LOG_T0=Date.now();
+function tLog(m){try{const t=((Date.now()-T_LOG_T0)/1000).toFixed(1).padStart(6,' ');const l=t+'s  '+String(m).slice(0,400);T_LOG.push(l);if(T_LOG.length>800)T_LOG.shift();const el=document.getElementById('tLoggText');if(el){el.textContent=T_LOG.join('\n');el.scrollTop=el.scrollHeight;}}catch(e){}}
+function tLogMiljo(){
+  const cfg=window.FLASHCARDS_SUPABASE_CONFIG;
+  return ['Webbläsare: '+navigator.userAgent,'Online: '+navigator.onLine,'Sida: '+location.href,
+    'WebRTC: '+(typeof RTCPeerConnection!=='undefined'),'PeerJS laddat: '+(typeof Peer!=='undefined'),
+    'Supabase-bibliotek laddat: '+!!(window.supabase&&window.supabase.createClient),'Supabase-konfig: '+!!(cfg&&cfg.url&&cfg.key),
+    'Anslutningstyp: '+((navigator.connection&&navigator.connection.effectiveType)||'okänd'),'Tid: '+new Date().toString()].join('\n');
+}
+function tLoggVisa(){
+  let o=document.getElementById('tLoggRuta');
+  if(!o){o=document.createElement('div');o.id='tLoggRuta';o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px';
+    o.innerHTML='<div style="background:#fff;color:#222;border-radius:12px;max-width:760px;width:100%;max-height:92vh;display:flex;flex-direction:column;padding:12px;gap:8px"><b>Tävla – detaljerad logg</b><pre id="tLoggText" style="flex:1;overflow:auto;margin:0;font-size:11px;line-height:1.35;background:#f4f1ea;padding:8px;border-radius:8px;white-space:pre-wrap;word-break:break-all;min-height:200px"></pre><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="tLoggKop" class="act">Kopiera</button><button id="tLoggRensa" class="act ghost">Rensa</button><button id="tLoggStang" class="act ghost">Stäng</button></div></div>';
+    document.body.appendChild(o);
+    document.getElementById('tLoggStang').onclick=()=>{o.style.display='none';};
+    document.getElementById('tLoggRensa').onclick=()=>{T_LOG.length=0;tLog('Loggen rensades');};
+    document.getElementById('tLoggKop').onclick=async()=>{const txt=tLogMiljo()+'\n\n'+T_LOG.join('\n');try{await navigator.clipboard.writeText(txt);document.getElementById('tLoggKop').textContent='Kopierad!';}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('tLoggText'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.getElementById('tLoggKop').textContent='Markerad – tryck Kopiera i menyn';}setTimeout(()=>{const b=document.getElementById('tLoggKop');if(b)b.textContent='Kopiera';},2500);};
+  }
+  o.style.display='flex';document.getElementById('tLoggText').textContent=tLogMiljo()+'\n'+'-'.repeat(40)+'\n'+T_LOG.join('\n');
+}
+(function(){
+  try{
+    window.addEventListener('error',e=>tLog('JS-FEL: '+e.message+' ('+(e.filename||'').split('/').pop()+':'+e.lineno+')'));
+    window.addEventListener('unhandledrejection',e=>tLog('OHANTERAT LÖFTE: '+(e.reason&&e.reason.message||e.reason)));
+    window.addEventListener('online',()=>tLog('Nätverk: online'));window.addEventListener('offline',()=>tLog('Nätverk: OFFLINE'));
+    const b=document.createElement('button');b.textContent='🐞 Logg';b.style.cssText='position:fixed;right:8px;bottom:8px;z-index:99998;padding:6px 10px;border-radius:18px;border:1px solid #999;background:#fff;font-size:12px;opacity:.85;cursor:pointer';b.onclick=tLoggVisa;
+    (document.body?Promise.resolve():new Promise(r=>addEventListener('DOMContentLoaded',r))).then(()=>document.body.appendChild(b));
+    tLog('Loggen startad');
+  }catch(e){}
+})();
+function tPeerOptions(){return {host:'0.peerjs.com',port:443,path:'/',secure:true,debug:3,logFunction:(lvl,...a)=>tLog('PeerJS['+lvl+'] '+a.map(x=>{try{return typeof x==='string'?x:(x&&x.message)||JSON.stringify(x)}catch(e){return String(x)}}).join(' ')),config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}],sdpSemantics:'unified-plan'}};}
 function tStang(){try{if(T){['aterTimer','anslutTimeout','connTimer','handshakeTimer','reconnectTimer','rtJoinTimer','rtReconnectTimer','rtHostReconnectTimer'].forEach(k=>{if(T[k])clearTimeout(T[k]);});if(T.timer)clearInterval(T.timer);if(T.rtJoinTimer)clearInterval(T.rtJoinTimer);if(T.rtChannel&&T.rtClient)tSupabaseClient()?.removeChannel(T.rtChannel);if(T.peer)T.peer.destroy();if(T.sp)Object.values(T.sp).forEach(s=>{if(s.bortTimer)clearTimeout(s.bortTimer);});if(T.spectators)Object.values(T.spectators).forEach(s=>{if(s.bortTimer)clearTimeout(s.bortTimer);});}}catch(e){}T=null;}
 let T_SUPABASE_CLIENT=null;
 function tSupabaseClient(){
@@ -1931,9 +1964,10 @@ function tRealtimeHost(state){
         adapter={open:true,_rtId:payload.from,send:m=>{if(!adapter.open||!state.rtChannel)return;try{state.rtChannel.send({type:'broadcast',event:'game',payload:{from:'host',to:payload.from,message:m}});}catch(e){}},close:()=>{if(!adapter.open)return;adapter.open=false;tNer(adapter);}};
         state.rtClients[payload.from]=adapter;
       }
-      adapter.open=true;
+      adapter.open=true;tLog('Realtime (värd): meddelande från klient: '+(payload.message&&payload.message.t));
       tHostData(adapter,payload.message);
-    }).subscribe(status=>{
+    }).subscribe((status,err)=>{
+      tLog('Realtime (värd) status: '+status+(err?' '+(err.message||err):''));
       if(T!==state||state.rtChannel!==channel)return;
       if(status==='SUBSCRIBED'){
         state.rtReady=true;state.rtHostAttempts=0;
@@ -1954,7 +1988,9 @@ function tRealtimeHost(state){
   }catch(e){return false;}
 }
 function tRealtimeJoin(state){
-  const client=tSupabaseClient();if(!client||T!==state)return false;
+  const client=tSupabaseClient();
+  tLog('Växlar till Supabase Realtime (klient skapad: '+!!client+')');
+  if(!client||T!==state)return false;
   state.transport='realtime';
   if(state.peer){try{state.peer.destroy();}catch(e){}state.peer=null;}
   const oldConn=state.conn;state.conn=null;if(oldConn){try{oldConn.close();}catch(e){}}
@@ -1966,10 +2002,11 @@ function tRealtimeJoin(state){
     const channel=client.channel('jkflash-'+state.kod,{config:{broadcast:{self:false}}});state.rtChannel=channel;
     channel.on('broadcast',{event:'game'},({payload})=>{
       if(T!==state||state.rtChannel!==channel||!payload||payload.to!==state.rtClientId||payload.from!=='host'||!payload.message)return;
-      const m=payload.message;
+      const m=payload.message;tLog('Realtime: fick från värd: '+(m&&m.t));
       if(m&&['valkommen','aterkommen','observerWelcome'].includes(m.t)){state.hasJoined=true;state.rtJoined=true;if(m.t==='observerWelcome')state.token=String(m.token||'');state.retries=0;if(state.rtJoinTimer){clearInterval(state.rtJoinTimer);state.rtJoinTimer=null;}}
       tKlientData(m);
-    }).subscribe(status=>{
+    }).subscribe((status,err)=>{
+      tLog('Realtime (klient) status: '+status+(err?' '+(err.message||err):''));
       if(T!==state||state.rtChannel!==channel)return;
       if(status!=='SUBSCRIBED'){
         state.rtReady=false;
@@ -1984,7 +2021,7 @@ function tRealtimeJoin(state){
       state.rtReady=true;state.rtAttempts=0;
       const conn={open:true,send:m=>{if(!conn.open)return;try{channel.send({type:'broadcast',event:'game',payload:{from:state.rtClientId,to:'host',message:m}});}catch(e){}},close:()=>{conn.open=false;}};
       state.conn=conn;state.ateransluter=false;
-      const join=()=>{if(T!==state||state.hasJoined||!conn.open)return;const msg=state.spectator?(state.token?{t:'spectate-resume',token:state.token}:{t:'spectate',namn:state.namn}):(state.token?{t:'resume',token:state.token}:{t:'join',namn:state.namn,historyConsent:state.historyConsent===true});conn.send(msg);};
+      const join=()=>{if(T!==state||state.hasJoined||!conn.open)return;tLog('Realtime: skickar join-förfrågan till värden');const msg=state.spectator?(state.token?{t:'spectate-resume',token:state.token}:{t:'spectate',namn:state.namn}):(state.token?{t:'resume',token:state.token}:{t:'join',namn:state.namn,historyConsent:state.historyConsent===true});conn.send(msg);};
       join();state.rtJoinTimer=setInterval(join,1800);
       tPanel('<p class="q">Ansluten via reservsystem</p><p style="font-size:14px;color:#6A6558">Använder Supabase Realtime eftersom direktanslutningen inte fungerade.</p>');
     });
@@ -2022,6 +2059,7 @@ function tInst(){
     tSkapa({sek:+$('tTidV').value,rundor:+$('tRund').value,max:+$('tMax').value,kat,hostNamn:hn});};
 }
 function tSkapa(set,forsok){
+  tLog('=== VÄRD: skapar spel ===');
   tStang();
   const kod=tKod();let peer=null;
   if(typeof Peer!=='undefined'){try{peer=new Peer('jkflash-'+kod,tPeerOptions());}catch(e){peer=null;}}
@@ -2040,14 +2078,16 @@ function tSkapa(set,forsok){
       catch(e){aterstallSignal();}
     },delay);
   }
-  peer.on('open',()=>{
+  peer.on('open',id=>{
+    tLog('PeerJS: signalservern OK, mitt id = '+id);
     if(T!==state)return;
     state.signalReady=true;state.hasOpened=true;state.reconnectAttempts=0;
     if(state.reconnectTimer){clearTimeout(state.reconnectTimer);state.reconnectTimer=null;}
     if(state.fas==='lobby')tLobbyHost();
   });
-  peer.on('disconnected',()=>{if(T!==state)return;state.signalReady=false;aterstallSignal();});
+  peer.on('disconnected',()=>{tLog('PeerJS: tappade kontakt med signalservern');if(T!==state)return;state.signalReady=false;aterstallSignal();});
   peer.on('error',e=>{
+    tLog('PeerJS FEL: '+e.type+' – '+(e.message||''));
     if(T!==state)return;
     if(e.type==='unavailable-id'&&!state.hasOpened&&(forsok||0)<5)return tSkapa(set,(forsok||0)+1);
     if(e.type==='network'||e.type==='socket-error'||e.type==='socket-closed'||e.type==='disconnected'){
@@ -2057,6 +2097,7 @@ function tSkapa(set,forsok){
     tFel('Anslutningsfel ('+e.type+'). Kontrollera nätet och försök igen.');
   });
   peer.on('connection',c=>{
+    tLog('Värd: inkommande WebRTC-anslutning från '+c.peer);
     if(T!==state){try{c.close();}catch(e){}return;}
     c.on('data',m=>tHostData(c,m));
     c.on('close',()=>tNer(c));
@@ -2294,6 +2335,7 @@ function tGaMed(){
   ['tKodIn','tNamnIn'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tGo').click();}}));
 }
 function tAnslut(kod,namn){
+  tLog('=== KLIENT: ansluter till spelkod '+kod+' som "'+namn+'" ===');
   tStang();tPanel('<p class="q">Ansluter…</p><p style="font-size:14px;color:#6A6558">Försöker först med PeerJS och växlar automatiskt till Supabase Realtime om det behövs.</p>');
   let peer=null;if(typeof Peer!=='undefined'){try{peer=new Peer(tPeerOptions());}catch(e){peer=null;}}
   const state=T={roll:'klient',spectator:typeof window!=='undefined'&&window.v41JoinRole==='spectator',historyConsent:typeof window!=='undefined'&&window.v41PendingConsent===true,peer,kod,namn,fas:'ansluter',nr:0,skickat:false,timer:null,conn:null,token:'',aterForsok:0,ateransluter:false,signalReady:false,retryPending:false,retries:0,hasJoined:false,attemptId:0,connTimer:null,handshakeTimer:null,aterTimer:null,anslutTimeout:null,transport:'peerjs'};
@@ -2302,16 +2344,18 @@ function tAnslut(kod,namn){
     ['connTimer','handshakeTimer'].forEach(k=>{if(state[k]){clearTimeout(state[k]);state[k]=null;}});
   }
   function visaFel(){
+    tLog('VISAR FEL: anslutningen misslyckades helt');
     if(T!==state)return;
     tStang();
-    tPanel('<p class="q">Kunde inte ansluta till värden</p><p style="font-size:14px;line-height:1.5">Kontrollera att spelkoden är rätt och att värden fortfarande har spelet öppet. Anslutningen misslyckades efter flera försök.</p><div class="row"><button class="act ghost" id="tTill">Tillbaka</button><button class="act" id="tRetry">Försök igen</button></div>');
+    tPanel('<p class="q">Kunde inte ansluta till värden</p><p style="font-size:14px;line-height:1.5">Kontrollera att spelkoden är rätt och att värden fortfarande har spelet öppet. Anslutningen misslyckades efter flera försök.'+(typeof tSupabaseClient==='function'&&tSupabaseClient()?'':' Reservsystemet kunde inte startas, så prova ett annat nätverk (t.ex. mobildata) eller ladda om sidan.')+'</p><div class="row"><button class="act ghost" id="tTill">Tillbaka</button><button class="act" id="tRetry">Försök igen</button></div>');
     $('tTill').onclick=tMeny;$('tRetry').onclick=()=>tAnslut(kod,namn);
   }
   function aterforsok(anledning){
+    tLog('Återförsök (försök '+state.retries+', slutade='+state.fas+', transport='+state.transport+'): '+anledning);
     if(T!==state||state.fas==='slut'||state.retryPending||state.transport==='realtime')return;
     stoppaTimer();state.ateransluter=false;
     if(state.conn){const gammal=state.conn;state.conn=null;try{gammal.close();}catch(e){}}
-    if(state.retries>=3){if(tRealtimeJoin(state))return;}
+    if(state.retries>=1){if(tRealtimeJoin(state))return;}
     if(!state.hasJoined&&state.retries>=7){visaFel();return;}
     state.retries++;
     state.retryPending=true;
@@ -2339,7 +2383,7 @@ function tAnslut(kod,namn){
     if(T!==state||!state.peer||state.peer.destroyed||state.fas==='slut'||!state.signalReady)return;
     if(state.conn&&state.conn.open)return;
     if(state.ateransluter||state.retryPending)return;
-    state.ateransluter=true;const attempt=++state.attemptId;
+    state.ateransluter=true;const attempt=++state.attemptId;tLog('Klient: försöker öppna datakanal till jkflash-'+kod+' (försök #'+attempt+')');
     let c;try{c=state.peer.connect('jkflash-'+kod,{reliable:true});}
     catch(e){state.ateransluter=false;aterforsok('Kunde inte starta anslutningen.');return;}
     state.conn=c;
@@ -2347,6 +2391,7 @@ function tAnslut(kod,namn){
       if(T===state&&state.conn===c&&!c.open)aterforsok('Värden svarade inte på anslutningsförsöket.');
     },10000);
     c.on('open',()=>{
+      tLog('Klient: datakanal ÖPPEN (WebRTC fungerar)');
       if(T!==state||attempt!==state.attemptId)return;
       if(state.connTimer){clearTimeout(state.connTimer);state.connTimer=null;}
       state.ateransluter=false;
@@ -2364,22 +2409,26 @@ function tAnslut(kod,namn){
       if(m&&(['valkommen','aterkommen','observerWelcome'].includes(m.t))){state.hasJoined=true;state.retries=0;if(m.t==='observerWelcome')state.token=String(m.token||'');}
       tKlientData(m);
     });
-    c.on('error',e=>{if(T===state&&state.conn===c)aterforsok('WebRTC-anslutningen misslyckades.');});
+    c.on('iceStateChanged',x=>tLog('Klient: ICE-status = '+x));
+    c.on('error',e=>{tLog('Klient: datakanalsfel '+(e&&(e.type||e.message)));if(T===state&&state.conn===c)aterforsok('WebRTC-anslutningen misslyckades.');});
     c.on('close',()=>{
+      tLog('Klient: datakanal stängd');
       if(T!==state||attempt!==state.attemptId||state.conn!==c)return;
       state.conn=null;state.ateransluter=false;
       if(state.fas!=='slut')aterforsok('Anslutningen stängdes.');
     });
   }
-  peer.on('open',()=>{
+  peer.on('open',id=>{
+    tLog('PeerJS: signalservern OK, mitt id = '+id);
     if(T!==state)return;
     state.signalReady=true;
     if(state.reconnectTimer){clearTimeout(state.reconnectTimer);state.reconnectTimer=null;}
     if(state.anslutTimeout){clearTimeout(state.anslutTimeout);state.anslutTimeout=null;}
     state.retries=0;koppla();
   });
-  peer.on('disconnected',()=>{if(T!==state)return;state.signalReady=false;aterstallSignal();});
+  peer.on('disconnected',()=>{tLog('PeerJS: tappade kontakt med signalservern');if(T!==state)return;state.signalReady=false;aterstallSignal();});
   peer.on('error',e=>{
+    tLog('PeerJS FEL: '+e.type+' – '+(e.message||''));
     if(T!==state)return;
     if(e.type==='peer-unavailable'||e.type==='network'||e.type==='socket-error'||e.type==='socket-closed'||e.type==='disconnected'||e.type==='webrtc'){
       if(e.type==='network'||e.type==='socket-error'||e.type==='socket-closed'||e.type==='disconnected'){
@@ -2396,7 +2445,7 @@ function tAnslut(kod,namn){
     if(T!==state||state.signalReady)return;
     // PeerJS kan fastna innan signaling ens öppnas (t.ex. skolnät som blockerar WebSocket).
     // Växla då till den redan tillgängliga Supabase-kanalen i stället för att ge upp.
-    if(!tRealtimeJoin(state))visaFel();
+    tLog('Signalservern svarade inte på 15 s');if(!tRealtimeJoin(state))visaFel();
   },15000);
 }
 function tKlientData(m){
