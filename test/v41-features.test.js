@@ -10,8 +10,9 @@ const migration = fs.readFileSync(path.join(root, 'supabase', 'v4.1-match-histor
 
 test('v4.1 add-on is loaded and exposes the current version badge', () => {
   assert.match(app, /<script src="flashcards-v41\.js(?:\?[^\"]*)?"><\/script>/);
-  assert.match(addon, /const VERSION = '5\.2'/);
+  assert.match(addon, /const VERSION = '5\.5'/);
   assert.match(addon, /badge\.textContent='Flashcards v'\+VERSION/);
+  assert.ok(app.indexOf('flashcards-v55-tournament-status.js?') > app.indexOf('flashcards-v49-writing.js?'));
 });
 
 test('all requested team sizes are offered and require a complete 2-team lobby', () => {
@@ -19,6 +20,14 @@ test('all requested team sizes are offered and require a complete 2-team lobby',
   assert.match(addon, /const needed=T\.format&&T\.format!=='solo'\?T\.teamSize\*2:2/);
   assert.match(addon, /players\.length===needed/);
   assert.match(addon, /team\.members\.every\(pid=>team\.approvals\[pid\]\)/);
+  assert.match(addon, /if\(typeof tSkickaProgress==='function'\)tSkickaProgress\(\)/);
+});
+
+test('team match results preserve AI judge rationales and per-team IDs', () => {
+  assert.match(addon, /judgeMeta=r\.judgeMeta\|\|null/);
+  assert.match(addon, /return \{id:d\.id,namn:d\.namn,svar:d\.text,poang:b\?b\.poang:1/);
+  assert.match(addon, /motivering:b\?b\.motivering:''/);
+  assert.match(addon, /tab,sok,judgeMeta,format:T\.format/);
 });
 
 test('spectators have a separate role and receive live-only answer updates', () => {
@@ -33,6 +42,14 @@ test('team edits are host-authoritative and edits clear previous approvals', () 
   assert.match(addon, /m\.t==='team-edit'.*expected===m\.teamId/s);
   assert.match(addon, /team\.approvals=\{\};team\.submitted=false/);
   assert.match(addon, /team\.members\.every\(pid=>team\.approvals\[pid\]\)/);
+  assert.match(addon, /if\(typeof tSkickaProgress==='function'\)tSkickaProgress\(\)/);
+});
+
+test('team match results preserve AI judge rationales and per-team IDs', () => {
+  assert.match(addon, /judgeMeta=r\.judgeMeta\|\|null/);
+  assert.match(addon, /return \{id:d\.id,namn:d\.namn,svar:d\.text,poang:b\?b\.poang:1/);
+  assert.match(addon, /motivering:b\?b\.motivering:''/);
+  assert.match(addon, /tab,sok,judgeMeta,format:T\.format/);
 });
 
 test('public history requires host consent, per-player consent and an authenticated host', () => {

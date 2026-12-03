@@ -11,7 +11,7 @@ const accountKeys = fs.readFileSync(path.join(root, 'flashcards-account-keys.js'
 
 function gradeRaw(score, id = 'p1') {
   return JSON.stringify({
-    betyg: [{ id, poang: score, kommentar: 'Kommentar ' + score, fel: '' }]
+    betyg: [{ id, poang: score, kommentar: 'Kommentar ' + score, motivering: 'Motivering till poäng ' + score, fel: '' }]
   });
 }
 
@@ -52,6 +52,7 @@ function makeHarness(options = {}) {
           scores[item.id] = {
             poang: Math.max(1, Math.min(100, Math.round(Number(item.poang)))),
             kommentar: String(item.kommentar || ''),
+            motivering: String(item.motivering || item.kommentar || ''),
             fel: String(item.fel || '')
           };
         }
@@ -188,6 +189,28 @@ test('large judge disagreement invokes adjudication and uses its validated score
   assert.equal(result.betyg.p1.poang, 77);
   assert.equal(result.judgeMeta.adjudicated, true);
   assert.ok(h.apiCalls.some(call => call.prompt.includes('Du är överdomare')));
+});
+
+test('disagreement exposes each judge score and rationale without exposing API keys', async () => {
+  const h = makeHarness({
+    extra: [
+      { prov: 'groq', key: 'secret-key-groq', model: 'groq-model' },
+      { prov: 'anthropic', key: 'secret-key-claude', model: 'claude-model' }
+    ],
+    primaryScore: 40,
+    extraScores: { 'secret-key-groq': 80, 'secret-key-claude': 95 },
+    adjudicatorScore: 77
+  });
+  h.context.tStart();
+  const result = plain(await h.context.tDomare(card, players, 30));
+  assert.equal(result.judgeMeta.range, 55);
+  assert.ok(result.judgeMeta.details.every(d => d.bedomningar && d.bedomningar.length === 1));
+  assert.match(result.judgeMeta.details[0].bedomningar[0].motivering, /Motivering till poäng 40/);
+  h.context.tSand({ t: 'resultat' });
+  const meta = h.sent[0].judgeMeta;
+  assert.equal(meta.details.length, 4, 'three judges plus the adjudicator');
+  assert.ok(meta.details.every(d => Array.isArray(d.bedomningar)));
+  assert.equal(JSON.stringify(h.sent).includes('secret-key'), false);
 });
 
 test('a failed extra judge does not cancel grading by judges that responded', async () => {

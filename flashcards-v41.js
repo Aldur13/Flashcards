@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '5.2';
+  const VERSION = '5.5';
   const LS_DAILY = 'flashcards-v41-daily';
   const LS_SETTINGS = 'flashcards-v41-settings';
   const LS_HISTORY = 'flashcards-v41-history';
@@ -214,7 +214,7 @@
     if(String(team.text||'').trim().length<2){if(id==='h')alert('Skriv ett svar innan laget godkänner.');return;}
     team.approvals[id]=true;
     const approved=Object.keys(team.approvals);
-    if(team.members.every(pid=>team.approvals[pid])){team.submitted=true;T.svar['team_'+teamId]=team.text;}
+    if(team.members.every(pid=>team.approvals[pid])){team.submitted=true;T.svar['team_'+teamId]=team.text;if(typeof tSkickaProgress==='function')tSkickaProgress();}
     tBroadcast({t:'team-sync',teamId,text:team.text,approved,memberCount:team.members.length,submitted:team.submitted,rev:team.rev||0});
     const mine=team.members.includes('h')&&T.playerTeams.h===teamId;if(mine){T.skickat=true;const b=$v('tLas'),ta=$v('tSvar');if(b){b.textContent=team.submitted?'Lagets svar är låst':`Godkänn lagets svar (${approved.length}/${team.members.length})`;b.disabled=!!team.submitted||!!team.approvals.h;}if(ta)ta.disabled=!!team.submitted;}
     broadcastLive();persistProgressHistory(false);
@@ -413,15 +413,15 @@
         await old.rattaRunda();return;
       }
       T.fas='ratta';if(T.timer)clearInterval(T.timer);tSand({t:'rattar'});tPanel('<p class="q">Rättar lagens svar…</p><p style="font-size:13px;color:#6A6558">AI:n granskar de två gemensamma svaren.</p>');
-      const rows=Object.keys(T.teams||{}).map(id=>({id:'team_'+id,namn:TEAM_LABEL[id],text:String(T.teams[id].text||'').trim().slice(0,1200)}));const med=rows.filter(x=>x.text.length>1);let scores={},sok=false;
-      if(med.length){try{const r=await tDomare(T.q,med,T.set.sek);scores=r.betyg;sok=r.sok;}catch(e){if(!T)return;T.fas='runda';tPanel(`<p class="q">Rättningen misslyckades</p><p style="font-size:13px">${h(e.message||'AI-fel')}</p><button class="act" id="v41-retry-grade">Försök igen</button>`);$v('v41-retry-grade').onclick=()=>rattaRunda();return;}}
-      const answers=rows.map(d=>{const b=scores[d.id];return {namn:d.namn,svar:d.text,poang:b?b.poang:1,kommentar:b?b.kommentar:'Inget svar.',fel:b?b.fel:''};});
+      const rows=Object.keys(T.teams||{}).map(id=>({id:'team_'+id,namn:TEAM_LABEL[id],text:String(T.teams[id].text||'').trim().slice(0,1200)}));const med=rows.filter(x=>x.text.length>1);let scores={},sok=false,judgeMeta=null;
+      if(med.length){try{const r=await tDomare(T.q,med,T.set.sek);scores=r.betyg;sok=r.sok;judgeMeta=r.judgeMeta||null;}catch(e){if(!T)return;T.fas='runda';tPanel(`<p class="q">Rättningen misslyckades</p><p style="font-size:13px">${h(e.message||'AI-fel')}</p><button class="act" id="v41-retry-grade">Försök igen</button>`);$v('v41-retry-grade').onclick=()=>rattaRunda();return;}}
+      const answers=rows.map(d=>{const b=scores[d.id];return {id:d.id,namn:d.namn,svar:d.text,poang:b?b.poang:1,kommentar:b?b.kommentar:'Inget svar.',motivering:b?b.motivering:'',fel:b?b.fel:''};});
       const max=Math.max(1,...answers.map(x=>x.poang));const winners=answers.filter(x=>x.poang===max).map(x=>x.namn);
       const roundTab=answers.map(x=>({namn:x.namn,summa:x.poang,vinster:winners.includes(x.namn)?1:0}));
       const timedOutTeams=Object.keys(T.teams||{}).filter(id=>!T.teams[id].submitted);
       ['A','B'].forEach((id,i)=>{const key='team_'+id,prior=T.tot[key]||{namn:TEAM_LABEL[id],summa:0,vinster:0},r=roundTab[i];T.tot[key]={namn:TEAM_LABEL[id],summa:(prior.summa||0)+(r?r.summa:0),vinster:(prior.vinster||0)+(r?r.vinster:0)};});
       const tab=Object.values(T.tot).sort((a,b)=>b.summa-a.summa);T.fas='visar';
-      const m={t:'resultat',nr:T.nr,tot:T.fragor.length,fraga:T.q.q,facit:T.q.a,rader:answers,vinnare:winners,tab,sok,format:T.format,timeoutIncomplete:timedOutTeams.length>0};T.senasteResultat=m;appendRoundHistory(m);tSand(m);tResultat(m,true);
+      const m={t:'resultat',nr:T.nr,tot:T.fragor.length,fraga:T.q.q,facit:T.q.a,rader:answers,vinnare:winners,tab,sok,judgeMeta,format:T.format,timeoutIncomplete:timedOutTeams.length>0};T.senasteResultat=m;appendRoundHistory(m);tSand(m);tResultat(m,true);
     };
   }
   if(typeof tSlutHost==='function')tSlutHost=function(){old.tSlutHost();publishHistory().then(()=>{const p=$v('modTavla')&&$v('modTavla').querySelector('.panel');if(p&&T&&T.historyPublishStatus){const n=document.createElement('p');n.style.cssText='font-size:11px;color:#6A6558;margin-top:8px';n.textContent=T.historyPublishStatus;p.appendChild(n);}});};

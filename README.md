@@ -2,6 +2,19 @@
 
 **Ny här?** Du behöver en AI-nyckel för att få svaren rättade. Så här skaffar du en gratis Groq-nyckel: [GROQ-NYCKEL.md](GROQ-NYCKEL.md).
 
+## Version 5.5 – live inlämningsstatus och öppna AI-bedömningar
+
+- **Svarsrutor i Tävla.** Varje deltagare visas som en liten rundad rektangel. Den är grå tills värden har tagit emot ett ifyllt, låst svar och blir då grön. Statusen uppdateras live och skickas även med vid återanslutning. I laglägen blir lagets rutor gröna först när alla lagmedlemmar har godkänt det gemensamma svaret.
+- **AI-domarnas motiveringar.** När flera domare ger olika poäng kan alla i matchen öppna respektive domares poäng, motivering, kommentar och noterade sakfel för de berörda svaren. Vid stor oenighet visas även överdomarens bedömning. API-nycklar och tekniska API-loggar skickas inte till deltagarna.
+- **Enhetlig versionsmärkning.** Appens titel, hörnmärke och lokala skript visar v5.5.
+
+## Tillägg efter 5.2 – Geografi, loggvy och stabilare anslutning
+
+- **Ny flik Geografi.** Geografiappen (`geografi/`) visas som egen flik i Plugga. Den har fyra spellägen, åtta kartvyer och multiplayer. Alla bibliotek och landgränser ligger i repot (`geografi/vendor/`), så inget beror på unpkg/jsDelivr.
+- **Detaljerad logg.** Knappen **🐞 Logg** (nere till höger i Plugga, nere till vänster i Geografi) visar tidsstämplad logg över signalserver, ICE/WebRTC, återförsök och Realtime-reserven. *Kopiera* lägger loggen och miljöinfo i urklipp.
+- **Tävla ansluter bättre.** TURN-servrar har lagts till (utan dem faller WebRTC ofta på skol- och mobilnät), ett WebRTC-försök får högst 6 s och Supabase Realtime tar över efter första misslyckade försöket. Supabase-biblioteket har reserv-CDN.
+- **Tester.** `test/geografi.test.js` är ny och CI kontrollerar även geografiskripten.
+
 ## Version 5.2 – stabilare tävlingsanslutning
 
 - **Bättre reservanslutning.** Om PeerJS aldrig lyckas öppna sin signalanslutning (vanligt på nätverk som blockerar WebSocket) växlar deltagaren automatiskt till Supabase Realtime (om projektets Supabase-inställningar är konfigurerade) i stället för att avbryta efter 15 sekunder. Även oväntade PeerJS-fel före inträde provar reservsystemet först.

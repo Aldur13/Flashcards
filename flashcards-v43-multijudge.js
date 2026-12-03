@@ -214,6 +214,7 @@
       out[id] = {
         poang:Math.round(mid),
         kommentar:String(chosen.kommentar || ''),
+        motivering:String(chosen.motivering || chosen.kommentar || '').slice(0,600),
         fel:agreedErrors.join('; ').slice(0,300)
       };
     });
@@ -224,7 +225,7 @@
       domare:i+1, provider:x.label,
       betyg:deltar.map(d => {
         const b=x.result.betyg[d.id];
-        return {id:d.id, poang:b.poang, kommentar:b.kommentar, fel:b.fel};
+        return {id:d.id, poang:b.poang, kommentar:b.kommentar, motivering:b.motivering, fel:b.fel};
       })
     }));
     return 'Du är överdomare i ett skolquiz. Granska frågan, anteckningsfacit, varje elevs svar och de oberoende domarnas bedömningar. Avgör slutpoängen självständigt.\n' +
@@ -236,7 +237,7 @@
       'Skala: 90–100 korrekt och fullständigt; 75–89 mestadels korrekt med mindre luckor; 50–74 delvis korrekt eller ofullständigt; 25–49 stora luckor eller betydande sakfel; 1–24 huvudsakligen fel eller irrelevant.\n' +
       'Fråga: ' + kort.q + '\nFacit: ' + kort.a + '\nSvar och domarnas bedömningar (JSON):\n' +
       JSON.stringify({svar:deltar.map(d=>({id:d.id,text:d.text})),domare:evaluations}) +
-      '\nSvara ENDAST med JSON: {"betyg":[{"id":"...","poang":heltal 1-100,"kommentar":"högst 25 ord på svenska","fel":"sakfel eller tom sträng"}]}. Ge betyg åt alla id.';
+      '\nSvara ENDAST med JSON: {"betyg":[{"id":"...","poang":heltal 1-100,"kommentar":"kort sammanfattning","motivering":"2–4 meningar om vilka kunskapsdelar som stämmer, saknas eller är fel och varför poängen passar","fel":"konkreta sakfel eller tom sträng"}]}. Ge betyg åt alla id.';
   }
 
   const baseTStart = tStart;
@@ -276,7 +277,11 @@
         details.push({
           domare:label,
           ...requestSummary(logStart, entry ? PROV[entry.prov].namn : 'Huvuddomaren', activeJudge ? activeJudge.model : model),
-          lyckades:true, tidMs:Date.now()-started
+          lyckades:true, tidMs:Date.now()-started,
+          bedomningar:ids.map(id => {
+            const b=result && result.betyg && result.betyg[id] || {};
+            return {id,poang:Number(b.poang)||0,kommentar:String(b.kommentar||'').slice(0,180),motivering:String(b.motivering||b.kommentar||'').slice(0,260),fel:String(b.fel||'').slice(0,160)};
+          })
         });
         results.push({ result, entry, label });
         return null;
@@ -336,6 +341,10 @@
         details.push({
           domare:'Överdomare', leverantor:reviewer.entry ? cfg.namn : 'Huvuddomarens tjänst',
           modell:adjudicatorEntry ? adjudicatorEntry.model : model, lyckades:true, tidMs:Date.now()-started,
+          bedomningar:ids.map(id => {
+            const b=scores[id] || {};
+            return {id,poang:Number(b.poang)||0,kommentar:String(b.kommentar||'').slice(0,180),motivering:String(b.motivering||b.kommentar||'').slice(0,260),fel:String(b.fel||'').slice(0,160)};
+          }),
           api:apiLogSince(logStart)
         });
       } catch (e) {
@@ -371,6 +380,20 @@
         failures:lastMeta.failures, range:lastMeta.range,
         adjudicated:lastMeta.adjudicated, providers:lastMeta.providers.slice()
       };
+      if (lastMeta.range > 0) {
+        // Share only the AI's reasoning, not API diagnostics or credentials.
+        message.judgeMeta.details = lastMeta.details.map(d => ({
+          domare:String(d.domare || 'AI-domare').slice(0,80),
+          lyckades:d.lyckades === true,
+          fel:d.lyckades ? '' : String(d.fel || 'Bedömningen misslyckades.').slice(0,180),
+          bedomningar:(Array.isArray(d.bedomningar) ? d.bedomningar : []).slice(0,30).map(b => ({
+            id:String(b.id || ''), poang:Math.max(0,Math.min(100,Number(b.poang)||0)),
+            kommentar:String(b.kommentar || '').slice(0,180),
+            motivering:String(b.motivering || b.kommentar || '').slice(0,260),
+            fel:String(b.fel || '').slice(0,160)
+          }))
+        }));
+      }
     }
     return baseSand(message);
   };
@@ -385,11 +408,72 @@
     const note = document.createElement('p');
     note.className = 'v41-card';
     note.style.cssText = 'font-size:12px;line-height:1.5;margin-top:10px';
-    const status = meta.adjudicated ? 'Oenighet avgjordes av en överdomare.' :
-      (meta.range >= 20 ? 'Domarna var oense; medianpoängen användes.' : 'Domarna var relativt överens.');
+    const status = meta.adjudicated ? 'En överdomare granskade bedömningarna eftersom domarna var tydligt oense.' :
+      (meta.range >= 20 ? 'Domarna var tydligt oense; medianpoängen användes.' :
+      (meta.range > 0 ? 'Domarna skilde sig lite åt.' : 'Domarna gav samma poäng.'));
     note.textContent = meta.count + ' av ' + meta.configured + ' AI-domare svarade. ' +
       status + (meta.failures ? ' ' + meta.failures + ' domare kunde inte svara.' : '');
     panel.appendChild(note);
+
+    const publicDetails = Array.isArray(meta.details) ? meta.details : [];
+    if (meta.range > 0 && publicDetails.length > 1 && Array.isArray(message.rader)) {
+      const differingPlayers = message.rader.map((row, rowIndex) => {
+        const scores = publicDetails.filter(d => d && d.lyckades && Array.isArray(d.bedomningar))
+          .map(d => ({ judge:d.domare || 'AI-domare', value:d.bedomningar.find(x => x && x.id === (row.id || rowIndex)) }))
+          .filter(x => x.value && Number.isFinite(Number(x.value.poang)));
+        const unique = Array.from(new Set(scores.map(x => Number(x.value.poang))));
+        return { row, scores, unique };
+      }).filter(x => x.scores.length > 1 && x.unique.length > 1);
+
+      if (differingPlayers.length) {
+        const section = document.createElement('section');
+        section.style.cssText = 'margin-top:12px;padding:12px;border:1px solid #D8D2C0;border-radius:10px;background:#F0EDF7';
+        const heading = document.createElement('p');
+        heading.style.cssText = 'margin:0 0 4px;font-weight:600;font-size:14px';
+        heading.textContent = 'AI-domarna var oense';
+        const intro = document.createElement('p');
+        intro.style.cssText = 'margin:0 0 9px;font-size:12px;color:#6A6558;line-height:1.45';
+        intro.textContent = 'Här kan du jämföra varje domares poäng och motivering för de svar där bedömningarna skilde sig åt.';
+        section.append(heading, intro);
+
+        differingPlayers.forEach(person => {
+          const personBox = document.createElement('details');
+          personBox.style.cssText = 'border-top:1px solid #D8D2C0;padding:8px 0';
+          const personSummary = document.createElement('summary');
+          personSummary.style.cssText = 'cursor:pointer;font-size:13px;font-weight:600';
+          personSummary.textContent = String(person.row.namn || 'Deltagare') + ' · poängskillnad ' + (Math.max(...person.unique)-Math.min(...person.unique));
+          personBox.appendChild(personSummary);
+
+          person.scores.forEach(item => {
+            const judgement = document.createElement('details');
+            judgement.style.cssText = 'margin:7px 0 0 8px;padding:7px 9px;background:#fff;border-radius:8px';
+            const summary = document.createElement('summary');
+            summary.style.cssText = 'cursor:pointer;font-size:12px;font-weight:600';
+            summary.textContent = item.judge + ' · ' + Number(item.value.poang) + '/100';
+            judgement.appendChild(summary);
+            const rationale = document.createElement('p');
+            rationale.style.cssText = 'margin:7px 0 0;font-size:12px;line-height:1.5;white-space:pre-wrap';
+            rationale.textContent = 'Motivering: ' + String(item.value.motivering || item.value.kommentar || 'Ingen motivering angavs.');
+            judgement.appendChild(rationale);
+            if (item.value.kommentar) {
+              const comment = document.createElement('p');
+              comment.style.cssText = 'margin:5px 0 0;font-size:12px;line-height:1.45';
+              comment.textContent = 'Kommentar: ' + String(item.value.kommentar);
+              judgement.appendChild(comment);
+            }
+            if (item.value.fel) {
+              const errors = document.createElement('p');
+              errors.style.cssText = 'margin:5px 0 0;font-size:12px;line-height:1.45;color:#A6462C';
+              errors.textContent = 'Sakfel: ' + String(item.value.fel);
+              judgement.appendChild(errors);
+            }
+            personBox.appendChild(judgement);
+          });
+          section.appendChild(personBox);
+        });
+        panel.appendChild(section);
+      }
+    }
 
     if (host && lastMeta && Array.isArray(lastMeta.details) && lastMeta.details.length) {
       const toggle=document.createElement('button');
@@ -414,7 +498,7 @@
   };
 
   const versionBadge = $('v41-badge');
-  if (versionBadge) versionBadge.textContent = 'Flashcards v' + (window.FLASHCARDS_VERSION || '5.2');
+  if (versionBadge) versionBadge.textContent = 'Flashcards v' + (window.FLASHCARDS_VERSION || '5.5');
 
   // The settings panel may be hidden when the script loads, but it already exists.
   injectSettings();

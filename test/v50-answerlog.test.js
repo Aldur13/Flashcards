@@ -175,12 +175,12 @@ test('grading a question writes it to the log (check wiring)', () => {
   assert.match(html, /id="loggBox"/);
 });
 
-test('version 5.2 is shown everywhere and no file still says 5.0', { skip: !JSDOM }, () => {
+test('version 5.5 is shown everywhere and no file still says 5.0', { skip: !JSDOM }, () => {
   const w = boot();
-  assert.equal(w.FLASHCARDS_VERSION, '5.2');
-  assert.equal(w.document.title, 'Flashcards v5.2 — plugga, tävla och skriv');
-  assert.equal(w.document.getElementById('v41-badge').textContent, 'Flashcards v5.2');
-  assert.match(read('index.html'), /<title>Plugga v5\.1 /);
-  assert.match(read('README.md'), /## Version 5\.1 /);
+  assert.equal(w.FLASHCARDS_VERSION, '5.5');
+  assert.equal(w.document.title, 'Flashcards v5.5 — plugga, tävla och skriv');
+  assert.equal(w.document.getElementById('v41-badge').textContent, 'Flashcards v5.5');
+  assert.match(read('index.html'), /<title>Plugga v5\.5 /);
+  assert.match(read('README.md'), /## Version 5\.5 /);
   ['index.html', 'flashcards-v49-writing.js', 'README.md'].forEach(f => assert.doesNotMatch(read(f).replace(/Version 5\.0 – Plugga-varumärke/, ''), /\bv?5\.0\b(?! –)/, f));
 });
